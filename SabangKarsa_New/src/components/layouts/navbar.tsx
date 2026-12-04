@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+﻿import { forwardRef, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Globe, Menu, Moon, Sun, User, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -122,7 +122,8 @@ export const Navbar = forwardRef<HTMLElement, { id?: string }>(({ id = "navbar" 
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setPanel(null);
       }}>
         <div className="sk-nav-row">
-          <Link to="/" className="sk-brand" aria-label="SabangKarsa — Beranda">
+          <Link to="/" className="sk-brand" aria-label="SabangKarsa - Beranda">
+            <img className="sk-brand-usk" src="/assets/images/USKLogo.png" alt="Logo Universitas Syiah Kuala" width="64" height="64" />
             <img src="/assets/images/SabangKarsa.png" alt="" width="44" height="44" />
             <span>Sabang<span className="sk-brand-light">Karsa</span><small>SABANG, INDONESIA</small></span>
           </Link>
