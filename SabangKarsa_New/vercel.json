@@ -8,7 +8,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://sabangkarsa-production-3793.up.railway.app/api/:path*"
+      "destination": "https://informed-darkslateblue-tapir-64.hostingersite.com/api/:path*"
     },
     {
       "source": "/(.*)",
