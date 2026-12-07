@@ -337,6 +337,12 @@
   gap: 8px 24px;
 }
 
+/* Ruang untuk tombol chatbot yang melayang. Selektor ganda agar tidak
+   tertimpa aturan .sk-footer-bottom di home.css. */
+.sk-footer .sk-footer-bottom {
+  padding-bottom: 96px;
+}
+
 .sk-footer-bottom nav {
   display: flex;
   flex-wrap: wrap;
