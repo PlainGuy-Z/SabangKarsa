@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -132,31 +134,62 @@ export function FaqPage() {
   const { i18n } = useTranslation();
   const english = i18n.language.toLowerCase().startsWith("en");
   const content = COPY[english ? "en" : "id"];
+  const reduceMotion = useReducedMotion();
+  // Hanya satu jawaban yang terbuka; null berarti semua tertutup.
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <LegalPage content={content}>
       <div className="mx-auto max-w-3xl">
         <div className="space-y-4">
-          {content.sections.map((section, index) => (
-            <details
-              key={section.title}
-              open={index === 0}
-              className="group rounded-2xl border border-emerald-900/10 dark:border-white/10 bg-card shadow-sm open:shadow-lg"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 md:px-6 [&::-webkit-details-marker]:hidden">
-                <h2 className="font-serif text-lg font-bold text-foreground md:text-xl">
-                  {section.title}
+          {content.sections.map((section, index) => {
+            const open = openIndex === index;
+            return (
+              <div
+                key={section.title}
+                className={`rounded-2xl border border-emerald-900/10 bg-card transition-shadow dark:border-white/10 ${
+                  open ? "shadow-lg" : "shadow-sm"
+                }`}
+              >
+                <h2>
+                  <button
+                    type="button"
+                    id={`tanya-${index}`}
+                    aria-expanded={open}
+                    aria-controls={`jawab-${index}`}
+                    onClick={() => setOpenIndex(open ? null : index)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl p-5 text-left font-serif text-lg font-bold text-foreground md:px-6 md:text-xl"
+                  >
+                    {section.title}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-5 w-5 shrink-0 text-emerald-600 transition-transform duration-300 motion-reduce:transition-none ${
+                        open ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
                 </h2>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="h-5 w-5 shrink-0 text-emerald-600 transition-transform group-open:rotate-180"
-                />
-              </summary>
-              <div className="px-5 pb-6 md:px-6">
-                <SectionBody section={section} />
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <motion.div
+                      id={`jawab-${index}`}
+                      role="region"
+                      aria-labelledby={`tanya-${index}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.3, ease: "easeInOut" }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-5 pb-6 md:px-6">
+                        <SectionBody section={section} />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-            </details>
-          ))}
+            );
+          })}
         </div>
 
         <p className="mt-10 text-center text-muted-foreground">
