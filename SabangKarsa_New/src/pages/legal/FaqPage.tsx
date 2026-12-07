@@ -5,7 +5,7 @@ import { LegalPage, SectionBody, type LegalContent } from "@/components/layouts/
 import { BUSINESS } from "@/data/business";
 import "../../i18n/i18n";
 
-const { brand, owner, address, email, phone, hours } = BUSINESS;
+const { brand, address, email, phone, hours } = BUSINESS;
 
 const COPY: Record<"id" | "en", LegalContent> = {
   id: {
@@ -23,7 +23,7 @@ const COPY: Record<"id" | "en", LegalContent> = {
       {
         title: `Apakah ${brand} usaha resmi?`,
         paragraphs: [
-          `${brand} dijalankan sebagai usaha perorangan atas nama ${owner}, beralamat di ${address}.`,
+          `${brand} dijalankan sebagai usaha perorangan, beralamat di ${address}.`,
         ],
       },
       {
@@ -83,7 +83,7 @@ const COPY: Record<"id" | "en", LegalContent> = {
       {
         title: `Is ${brand} a legitimate business?`,
         paragraphs: [
-          `${brand} is run as a sole proprietorship owned by ${owner}, located at ${address}.`,
+          `${brand} is run as a sole proprietorship located at ${address}.`,
         ],
       },
       {

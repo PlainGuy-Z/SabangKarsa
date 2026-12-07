@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
+import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { LegalPage } from "@/components/layouts/legal-page";
@@ -17,8 +17,6 @@ const COPY = {
     email: "Email",
     visit: "Alamat usaha",
     hours: "Jam layanan",
-    owner: "Pemilik usaha",
-    ownerNote: "usaha perorangan",
     map: "Buka di Google Maps",
     more: "Mungkin jawabannya sudah ada di",
     faq: "FAQ",
@@ -36,8 +34,6 @@ const COPY = {
     email: "Email",
     visit: "Business address",
     hours: "Service hours",
-    owner: "Business owner",
-    ownerNote: "sole proprietorship",
     map: "Open in Google Maps",
     more: "Your answer may already be in the",
     faq: "FAQ",
@@ -113,15 +109,6 @@ export function ContactPage() {
               <div>
                 <dt className="font-serif text-lg font-bold">{copy.hours}</dt>
                 <dd className="text-white/90">{BUSINESS.hours}</dd>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <User aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-emerald-300" />
-              <div>
-                <dt className="font-serif text-lg font-bold">{copy.owner}</dt>
-                <dd className="text-white/90">
-                  {BUSINESS.owner}, {copy.ownerNote}
-                </dd>
               </div>
             </div>
           </dl>

@@ -3,7 +3,7 @@ import { LegalDocument, LegalPage, type LegalContent } from "@/components/layout
 import { BUSINESS } from "@/data/business";
 import "../../i18n/i18n";
 
-const { brand, website, owner, address, email, phone, hours } = BUSINESS;
+const { brand, website, address, email, phone, hours } = BUSINESS;
 
 const COPY: Record<"id" | "en", LegalContent> = {
   id: {
@@ -22,7 +22,6 @@ const COPY: Record<"id" | "en", LegalContent> = {
         title: "2. Identitas Usaha",
         items: [
           `Nama usaha: ${brand}`,
-          `Pemilik: ${owner}`,
           "Bentuk usaha: perorangan",
           `Alamat: ${address}`,
           `Email: ${email}`,
@@ -128,7 +127,6 @@ const COPY: Record<"id" | "en", LegalContent> = {
         title: "2. Business Identity",
         items: [
           `Business name: ${brand}`,
-          `Owner: ${owner}`,
           "Business form: sole proprietorship",
           `Address: ${address}`,
           `Email: ${email}`,
