@@ -4,6 +4,7 @@ import { MapPin, Mail, Phone, Users } from "lucide-react";
 import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import data from "../../data/about.json";
+import { BUSINESS } from "@/data/business";
 import { useTranslation } from "react-i18next";
 import "../../i18n/i18n";
 
@@ -217,18 +218,18 @@ export function AboutUs() {
                   <div className="flex items-center gap-3">
                     <MapPin className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                     <p className="text-muted-foreground">
-                      {t("about-contact-1-1")}
+                      {BUSINESS.address}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <Mail className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                     <p className="text-muted-foreground">
-                      sabangkarsa@gmail.com
+                      {BUSINESS.email}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <Phone className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
-                    <p className="text-muted-foreground">+62 812-3456-7890</p>
+                    <p className="text-muted-foreground">{BUSINESS.phone}</p>
                   </div>
                 </div>
               </div>
@@ -242,7 +243,7 @@ export function AboutUs() {
                 <Button
                   className="bg-emerald-500 hover:bg-emerald-600 text-white"
                   onClick={() =>
-                    window.open("mailto:sabangkarsa@gmail.com", "_blank")
+                    window.open(`mailto:${BUSINESS.email}`, "_blank")
                   }
                 >
                   {t("about-send-btn")}

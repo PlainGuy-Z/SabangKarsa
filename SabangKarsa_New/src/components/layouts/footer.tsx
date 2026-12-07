@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Mail, MapPin, Instagram } from "lucide-react";
+import { Mail, MapPin, Instagram, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { BUSINESS } from "@/data/business";
 import "../../i18n/i18n";
 import "./footer.css";
 
@@ -104,11 +105,15 @@ export function Footer() {
             <ul className="sk-footer-contact-list">
               <li>
                 <Mail size={16} aria-hidden="true" />
-                <span>sabangkarsa@gmail.com</span>
+                <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+              </li>
+              <li>
+                <Phone size={16} aria-hidden="true" />
+                <a href={BUSINESS.phoneUrl}>{BUSINESS.phone}</a>
               </li>
               <li>
                 <MapPin size={16} aria-hidden="true" />
-                <span>Sabang, Aceh, Indonesia</span>
+                <span>{BUSINESS.address}</span>
               </li>
               <li>
                 <Instagram size={16} aria-hidden="true" />
