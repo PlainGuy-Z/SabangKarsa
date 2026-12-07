@@ -17,7 +17,6 @@ const COPY = {
     email: "Email",
     visit: "Alamat usaha",
     hours: "Jam layanan",
-    map: "Buka di Google Maps",
     more: "Mungkin jawabannya sudah ada di",
     faq: "FAQ",
     refund: "Kebijakan Refund",
@@ -34,15 +33,12 @@ const COPY = {
     email: "Email",
     visit: "Business address",
     hours: "Service hours",
-    map: "Open in Google Maps",
     more: "Your answer may already be in the",
     faq: "FAQ",
     refund: "Refund Policy",
     and: "or the",
   },
 };
-
-const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS.address)}`;
 
 export function ContactPage() {
   const { i18n } = useTranslation();
@@ -113,17 +109,6 @@ export function ContactPage() {
             </div>
           </dl>
 
-          <div className="px-6 pb-6 md:px-8 md:pb-8">
-            <a
-              href={MAP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-emerald-900 transition-colors hover:bg-emerald-50"
-            >
-              {copy.map}
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-            </a>
-          </div>
         </div>
       </div>
 
