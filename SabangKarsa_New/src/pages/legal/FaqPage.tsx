@@ -141,7 +141,7 @@ export function FaqPage() {
             <details
               key={section.title}
               open={index === 0}
-              className="group rounded-2xl border border-border bg-card shadow-sm open:shadow-lg"
+              className="group rounded-2xl border border-emerald-900/10 dark:border-white/10 bg-card shadow-sm open:shadow-lg"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 md:px-6 [&::-webkit-details-marker]:hidden">
                 <h2 className="font-serif text-lg font-bold text-foreground md:text-xl">

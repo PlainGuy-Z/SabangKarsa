@@ -119,9 +119,9 @@ export function LegalDocument({
         </div>
       </nav>
 
-      <article className="rounded-2xl border border-border bg-card p-6 shadow-lg md:p-10">
+      <article className="rounded-2xl border border-emerald-900/10 dark:border-white/10 bg-card p-6 shadow-lg md:p-10">
         <p className="mb-6 text-sm text-muted-foreground">{updated}</p>
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-emerald-900/10 dark:divide-white/10">
           {sections.map((section, index) => (
             <section
               key={section.title}
