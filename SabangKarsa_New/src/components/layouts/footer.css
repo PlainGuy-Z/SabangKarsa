@@ -173,46 +173,6 @@
   font-weight: 400;
 }
 
-/* Social icons */
-.sk-footer-socials {
-  display: flex;
-  gap: 10px;
-}
-
-.sk-footer-social-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1.5px solid rgba(13, 148, 136, 0.4);
-  border-radius: 8px;
-  color: #0f766e;
-  background-color: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(4px);
-  transition: all 180ms ease;
-  text-decoration: none;
-}
-
-.sk-footer-social-icon:hover {
-  background: #0d9488;
-  border-color: #0d9488;
-  color: #ffffff;
-}
-
-.dark .sk-footer-social-icon {
-  border-color: #4a8a7a;
-  color: #c5e3da;
-  background-color: transparent;
-  backdrop-filter: none;
-}
-
-.dark .sk-footer-social-icon:hover {
-  background: #1a5a4a;
-  border-color: #6abaaa;
-  color: #ffffff;
-}
-
 /* ── Nav columns ────────────────────────────────────────────── */
 .sk-footer-nav-col {
   display: flex;

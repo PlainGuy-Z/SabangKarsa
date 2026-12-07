@@ -10,6 +10,6 @@ export const BUSINESS = {
   address:
     "Jalan Tgk. Chik Ditiro di Gampong Ie Meulee, Kecamatan Sukajaya, Kota Sabang, Aceh",
   hours: "08.00 - 17.00 WIB",
-  instagram: "@sabang_karsa",
+  instagram: "sabang_karsa",
   instagramUrl: "https://www.instagram.com/sabang_karsa",
 } as const;

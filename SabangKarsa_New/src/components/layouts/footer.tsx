@@ -38,17 +38,6 @@ export function Footer() {
               </div>
             </Link>
             <p className="sk-footer-tagline">{t("footer-desc")}</p>
-            <div className="sk-footer-socials">
-              <a
-                href={BUSINESS.instagramUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="sk-footer-social-icon"
-                aria-label="Instagram SabangKarsa"
-              >
-                <Instagram size={20} />
-              </a>
-            </div>
           </div>
 
           {/* Jelajahi column */}
@@ -122,7 +111,7 @@ export function Footer() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Instagram
+                  {BUSINESS.instagram}
                 </a>
               </li>
             </ul>
