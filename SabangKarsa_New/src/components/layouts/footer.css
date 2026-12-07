@@ -330,6 +330,34 @@
   color: #6a9e90;
 }
 
+.sk-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.sk-footer-bottom nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.sk-footer-bottom a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f3830;
+  text-decoration: none;
+}
+
+.sk-footer-bottom a:hover {
+  text-decoration: underline;
+}
+
+.dark .sk-footer-bottom a {
+  color: #a8c8be;
+}
+
 /* ── Responsive breakpoints ─────────────────────────────────── */
 @media (max-width: 900px) {
   .sk-footer-grid {

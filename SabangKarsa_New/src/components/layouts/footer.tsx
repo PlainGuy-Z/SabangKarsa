@@ -130,6 +130,16 @@ export function Footer() {
             © {new Date().getFullYear()} SabangKarsa.{" "}
             {isEn ? "All rights reserved." : "Semua hak dilindungi."}
           </p>
+          <nav aria-label={isEn ? "Policies and help" : "Kebijakan dan bantuan"}>
+            <Link to="/syarat-ketentuan">
+              {isEn ? "Terms & Conditions" : "Syarat & Ketentuan"}
+            </Link>
+            <Link to="/kebijakan-refund">
+              {isEn ? "Refund Policy" : "Kebijakan Refund"}
+            </Link>
+            <Link to="/faq">FAQ</Link>
+            <Link to="/kontak">{isEn ? "Contact" : "Kontak"}</Link>
+          </nav>
         </div>
       </div>
     </footer>
