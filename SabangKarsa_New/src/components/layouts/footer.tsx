@@ -40,7 +40,7 @@ export function Footer() {
             <p className="sk-footer-tagline">{t("footer-desc")}</p>
             <div className="sk-footer-socials">
               <a
-                href="https://www.instagram.com/sabangkarsa?igsh=MWx5OThxamU2dXZwZw%3D%3D&utm_source=qr"
+                href={BUSINESS.instagramUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="sk-footer-social-icon"
@@ -118,7 +118,7 @@ export function Footer() {
               <li>
                 <Instagram size={16} aria-hidden="true" />
                 <a
-                  href="https://www.instagram.com/sabangkarsa?igsh=MWx5OThxamU2dXZwZw%3D%3D&utm_source=qr"
+                  href={BUSINESS.instagramUrl}
                   target="_blank"
                   rel="noreferrer"
                 >

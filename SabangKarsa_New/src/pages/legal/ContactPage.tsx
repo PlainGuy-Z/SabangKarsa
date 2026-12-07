@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, Phone, User } from "lucide-react";
+import { Clock, Instagram, Mail, MapPin, Phone, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LegalPage } from "@/components/layouts/legal-page";
 import { BUSINESS } from "@/data/business";
@@ -59,6 +59,15 @@ export function ContactPage() {
             WhatsApp
           </a>
         </>
+      ),
+    },
+    {
+      icon: Instagram,
+      label: "Instagram",
+      value: (
+        <a className={link} href={BUSINESS.instagramUrl} target="_blank" rel="noreferrer">
+          {BUSINESS.instagram}
+        </a>
       ),
     },
     { icon: MapPin, label: copy.address, value: BUSINESS.address },
