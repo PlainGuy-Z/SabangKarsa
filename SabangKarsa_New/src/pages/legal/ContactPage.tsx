@@ -6,7 +6,8 @@ import "../../i18n/i18n";
 
 const COPY = {
   id: {
-    title: "Kontak",
+    title: "Hubungi",
+    accent: "Kami",
     intro: `Hubungi ${BUSINESS.brand} untuk pertanyaan, bantuan pemesanan, keluhan, atau pengajuan refund.`,
     updated: "Terakhir diperbarui: 7 Desember 2026",
     owner: "Pemilik usaha",
@@ -19,6 +20,7 @@ const COPY = {
   },
   en: {
     title: "Contact",
+    accent: "Us",
     intro: `Contact ${BUSINESS.brand} for questions, booking help, complaints, or refund requests.`,
     updated: "Last updated: 7 December 2026",
     owner: "Business owner",

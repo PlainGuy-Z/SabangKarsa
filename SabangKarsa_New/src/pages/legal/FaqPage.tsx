@@ -1,5 +1,7 @@
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { LegalPage, LegalSections, type LegalContent } from "@/components/layouts/legal-page";
+import { Link } from "react-router-dom";
+import { LegalPage, SectionBody, type LegalContent } from "@/components/layouts/legal-page";
 import { BUSINESS } from "@/data/business";
 import "../../i18n/i18n";
 
@@ -8,6 +10,7 @@ const { brand, owner, address, email, phone, hours } = BUSINESS;
 const COPY: Record<"id" | "en", LegalContent> = {
   id: {
     title: "FAQ",
+    accent: brand,
     intro: `Pertanyaan yang sering diajukan tentang ${brand}.`,
     updated: "Terakhir diperbarui: 7 Desember 2026",
     sections: [
@@ -67,6 +70,7 @@ const COPY: Record<"id" | "en", LegalContent> = {
   },
   en: {
     title: "FAQ",
+    accent: brand,
     intro: `Frequently asked questions about ${brand}.`,
     updated: "Last updated: 7 December 2026",
     sections: [
@@ -126,11 +130,43 @@ const COPY: Record<"id" | "en", LegalContent> = {
 
 export function FaqPage() {
   const { i18n } = useTranslation();
-  const content = COPY[i18n.language.toLowerCase().startsWith("en") ? "en" : "id"];
+  const english = i18n.language.toLowerCase().startsWith("en");
+  const content = COPY[english ? "en" : "id"];
 
   return (
     <LegalPage content={content}>
-      <LegalSections sections={content.sections} />
+      <div className="mx-auto max-w-3xl">
+        <div className="space-y-4">
+          {content.sections.map((section, index) => (
+            <details
+              key={section.title}
+              open={index === 0}
+              className="group rounded-2xl border border-border bg-card shadow-sm open:shadow-lg"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 md:px-6 [&::-webkit-details-marker]:hidden">
+                <h2 className="font-serif text-lg font-bold text-foreground md:text-xl">
+                  {section.title}
+                </h2>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-5 w-5 shrink-0 text-emerald-600 transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <div className="px-5 pb-6 md:px-6">
+                <SectionBody section={section} />
+              </div>
+            </details>
+          ))}
+        </div>
+
+        <p className="mt-10 text-center text-muted-foreground">
+          {english ? "Still have a question? " : "Masih ada pertanyaan? "}
+          <Link to="/kontak" className="font-semibold text-foreground underline underline-offset-4">
+            {english ? "Contact us" : "Hubungi kami"}
+          </Link>
+        </p>
+        <p className="mt-3 text-center text-sm text-muted-foreground">{content.updated}</p>
+      </div>
     </LegalPage>
   );
 }

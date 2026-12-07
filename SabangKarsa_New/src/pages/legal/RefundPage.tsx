@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { LegalPage, LegalSections, type LegalContent } from "@/components/layouts/legal-page";
+import { LegalDocument, LegalPage, type LegalContent } from "@/components/layouts/legal-page";
 import { BUSINESS } from "@/data/business";
 import "../../i18n/i18n";
 
@@ -7,7 +7,8 @@ const { brand, email, phone, hours } = BUSINESS;
 
 const COPY: Record<"id" | "en", LegalContent> = {
   id: {
-    title: "Kebijakan Refund",
+    title: "Kebijakan",
+    accent: "Refund",
     intro: `Prosedur pembatalan pesanan dan pengembalian dana di ${brand}.`,
     updated: "Terakhir diperbarui: 7 Desember 2026",
     sections: [
@@ -75,7 +76,8 @@ const COPY: Record<"id" | "en", LegalContent> = {
     ],
   },
   en: {
-    title: "Refund Policy",
+    title: "Refund",
+    accent: "Policy",
     intro: `How order cancellations and refunds work at ${brand}.`,
     updated: "Last updated: 7 December 2026",
     sections: [
@@ -146,11 +148,16 @@ const COPY: Record<"id" | "en", LegalContent> = {
 
 export function RefundPage() {
   const { i18n } = useTranslation();
-  const content = COPY[i18n.language.toLowerCase().startsWith("en") ? "en" : "id"];
+  const english = i18n.language.toLowerCase().startsWith("en");
+  const content = COPY[english ? "en" : "id"];
 
   return (
     <LegalPage content={content}>
-      <LegalSections sections={content.sections} />
+      <LegalDocument
+        sections={content.sections}
+        updated={content.updated}
+        tocLabel={english ? "Contents" : "Daftar isi"}
+      />
     </LegalPage>
   );
 }
