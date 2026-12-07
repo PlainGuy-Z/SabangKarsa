@@ -32,6 +32,7 @@ import PesananPage from "./pages/layanan/pemesanan/PesananPage";
 import { NotFound } from "./pages/NotFound";
 import { ContactPage } from "./pages/legal/ContactPage";
 import { TermsPage } from "./pages/legal/TermsPage";
+import { RefundPage } from "./pages/legal/RefundPage";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { restoreSession } from "./lib/session";
@@ -85,6 +86,7 @@ function App() {
             <Route path="/pesanan" element={<PesananPage />} />
             <Route path="/kontak" element={<ContactPage />} />
             <Route path="/syarat-ketentuan" element={<TermsPage />} />
+            <Route path="/kebijakan-refund" element={<RefundPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <GlobalChatbot />
