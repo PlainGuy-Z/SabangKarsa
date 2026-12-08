@@ -10,6 +10,7 @@ const {
 
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
 const { requireVerifiedEmail } = require("../utils/email-verification");
+const checkPayments = require("../middleware/checkPayments");
 const router = express.Router();
 
 /**
@@ -89,7 +90,7 @@ router.post("/", verifyToken, requireVerifiedEmail, createBooking);
  *               items:
  *                 $ref: '#/components/schemas/BookingPenginapan'
  */
-router.get("/", verifyToken, getMyBookings);
+router.get("/", verifyToken, checkPayments, getMyBookings);
 
 /**
  * @swagger

@@ -8,6 +8,7 @@ const {
 } = require("../controllers/bookingRentalController");
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
 const { requireVerifiedEmail } = require("../utils/email-verification");
+const checkPayments = require("../middleware/checkPayments");
 
 const router = express.Router();
 
@@ -73,7 +74,7 @@ router.post("/", verifyToken, requireVerifiedEmail, createBooking);
  *               items:
  *                 $ref: '#/components/schemas/BookingRental'
  */
-router.get("/me", verifyToken, getUserBookings);
+router.get("/me", verifyToken, checkPayments, getUserBookings);
 
 /**
  * @swagger

@@ -4,8 +4,9 @@ const { BOOKING_TYPES, PAID, sameSession, applyStatus } = require("./payment-sta
 const { DAY_MS } = require("./booking");
 
 const LOOKBACK_DAYS = 3;
-const MAX_PAGES = 10;
+const MAX_PAGES = 25; // 20 transaksi per halaman
 const INTERVAL_MS = 10 * 60 * 1000;
+const MIN_GAP_MS = 60 * 1000;
 
 const day = (date) => date.toISOString().slice(0, 10);
 
@@ -40,32 +41,39 @@ async function reconcilePayments() {
       const reference = item.ReferenceId ? String(item.ReferenceId).toLowerCase() : null;
       if (reference && !unpaid.has(reference)) continue;
 
-      const transaction = await ipaymu.checkTransaction(item.TransactionId);
-      const found = reference
-        ? unpaid.get(reference)
-        : [...unpaid.values()].find(({ booking }) => sameSession(transaction.SessionId, booking.payment_id));
-      if (found) await applyStatus(found, transaction);
+      try {
+        const transaction = await ipaymu.checkTransaction(item.TransactionId);
+        const found = reference
+          ? unpaid.get(reference)
+          : [...unpaid.values()].find(({ booking }) => sameSession(transaction.SessionId, booking.payment_id));
+        if (found) await applyStatus(found, transaction);
+      } catch (err) {
+        console.error(`Cek ulang transaksi ${item.TransactionId} gagal:`, err.message);
+      }
     }
 
     if (page >= Number(history.Total_Page || 1)) break;
   }
 }
 
-function startReconciler() {
-  let running = false;
-  const run = async () => {
-    if (running) return;
-    running = true;
-    try {
-      await reconcilePayments();
-    } catch (err) {
-      console.error("Cek ulang pembayaran gagal:", err.message);
-    } finally {
-      running = false;
-    }
-  };
-  run();
-  setInterval(run, INTERVAL_MS).unref();
+let running = null;
+let lastStart = 0;
+
+// Aman dipanggil dari permintaan publik: paling sering sekali per menit.
+function reconcileSoon() {
+  if (running || Date.now() - lastStart < MIN_GAP_MS) return running;
+  lastStart = Date.now();
+  running = reconcilePayments()
+    .catch((err) => console.error("Cek ulang pembayaran gagal:", err.message))
+    .finally(() => {
+      running = null;
+    });
+  return running;
 }
 
-module.exports = { reconcilePayments, startReconciler };
+function startReconciler() {
+  reconcileSoon();
+  setInterval(reconcileSoon, INTERVAL_MS).unref();
+}
+
+module.exports = { reconcilePayments, reconcileSoon, startReconciler };
