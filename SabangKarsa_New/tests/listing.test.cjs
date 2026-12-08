@@ -76,3 +76,35 @@ for (const name of ['RentalForm', 'PenginapanForm', 'TourGuideForm']) {
     assert.match(form, /catch \(e\) \{[\s\S]{0,200}alert\(/);
   });
 }
+
+test('reading a listing sends the session so the owner keeps seeing contacts', async () => {
+  let request;
+  const { fetchListing } = loadListing(async (url, options) => {
+    request = { url, options };
+    return Response.json([]);
+  });
+  await fetchListing('rental');
+  assert.equal(request.url, '/api/rental');
+  assert.equal(request.options.credentials, 'include');
+});
+
+const CONTACT_PAGES = [
+  'src/pages/layanan/dashboard/DashboardPage.tsx',
+  'src/pages/layanan/penginapan/PenginapanDetailPage.tsx',
+  'src/pages/layanan/rentaldansupir/DetailRentalPage.tsx',
+  'src/pages/layanan/tourguide/DetailTourGuidePage.tsx',
+];
+
+for (const page of CONTACT_PAGES) {
+  test(`${path.basename(page)} never reads a listing without the session`, () => {
+    const source = read(page);
+    assert.match(source, /fetchListing\(/);
+    assert.doesNotMatch(source, /fetch\(`\$\{API_URL\}\/(rental|penginapan|tourguides)(\/\$\{id\})?`\)/);
+  });
+}
+
+for (const page of CONTACT_PAGES.slice(1)) {
+  test(`${path.basename(page)} masks contacts the server held back`, () => {
+    assert.match(read(page), /signedIn && !\w+\.kontakDisembunyikan/);
+  });
+}

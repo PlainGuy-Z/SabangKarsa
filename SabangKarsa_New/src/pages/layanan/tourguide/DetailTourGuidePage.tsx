@@ -8,7 +8,7 @@ import { NotFound } from "@/pages/NotFound";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import "./DetailTourGuidePage.css";
 
@@ -19,6 +19,7 @@ interface TourGuide {
   instagram: string;
   kataKata: string;
   wilayah: string;
+  kontakDisembunyikan?: boolean;
   penyedia: {
     _id: string;
   }
@@ -40,7 +41,7 @@ export default function DetailTourGuidePage() {
   useEffect(() => {
     const fetchGuide = async () => {
       try {
-        const res = await fetch(`${API_URL}/tourguides/${id}`);
+        const res = await fetchListing(`tourguides/${id}`);
         const data = await res.json();
         setGuide(data);
       } catch (err) {
@@ -63,6 +64,8 @@ export default function DetailTourGuidePage() {
       <NotFound title="Data" message={t("dtg-not-found")} buttonText={t("back-btn")} buttonRoute="/layanan/tourguide" />
     );
   }
+
+  const showContacts = signedIn && !guide.kontakDisembunyikan;
 
   return (
     <div className="tdp-page">
@@ -132,7 +135,7 @@ export default function DetailTourGuidePage() {
                 <div className="tdp-sidebar-contacts">
                   <div className="tdp-sidebar-info">
                     <Phone size={16} />
-                    {signedIn ? (
+                    {showContacts ? (
                       <a href={`tel:${guide.no_hp}`} className="tdp-contact-link">
                         {guide.no_hp || (isEn ? "No phone" : "Tidak ada nomor")}
                       </a>

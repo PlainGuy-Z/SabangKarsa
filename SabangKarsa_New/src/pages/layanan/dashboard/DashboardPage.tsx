@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import axios, { AxiosError } from 'axios';
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
+import { fetchListing } from "@/lib/listing";
 
 export interface EditData {
   key: string;
@@ -62,9 +63,9 @@ export default function DashboardPage() {
     const fetchAll = async () => {
       try {
         const [rentalRes, penginapanRes, tourguideRes] = await Promise.all([
-          fetch(`${API_URL}/rental`).then(r => r.json()),
-          fetch(`${API_URL}/penginapan`).then(r => r.json()),
-          fetch(`${API_URL}/tourguides`).then(r => r.json()),
+          fetchListing("rental").then(r => r.json()),
+          fetchListing("penginapan").then(r => r.json()),
+          fetchListing("tourguides").then(r => r.json()),
         ]);
         setRentalList(rentalRes);
         setPenginapanList(penginapanRes);

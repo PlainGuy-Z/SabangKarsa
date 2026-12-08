@@ -8,7 +8,7 @@ import { NotFound } from "@/pages/NotFound";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import "./DetailRentalPage.css";
 
@@ -19,6 +19,7 @@ interface Rental {
   harga: number;
   deskripsi: string;
   gambar: string;
+  kontakDisembunyikan?: boolean;
   penyedia: {
     _id: string;
   }
@@ -40,7 +41,7 @@ export default function DetailRentalPage() {
   useEffect(() => {
     const fetchRental = async () => {
       try {
-        const res = await fetch(`${API_URL}/rental/${id}`);
+        const res = await fetchListing(`rental/${id}`);
         const data = await res.json();
         setRental(data);
       } catch (err) {
@@ -63,6 +64,8 @@ export default function DetailRentalPage() {
       <NotFound title="Data" message={t("dr-not-found")} buttonText={t("back-btn")} buttonRoute="/layanan/rental" />
     );
   }
+
+  const showContacts = signedIn && !rental.kontakDisembunyikan;
 
   return (
     <div className="rdp-page">
@@ -136,7 +139,7 @@ export default function DetailRentalPage() {
                 <div className="rdp-sidebar-contacts">
                   <div className="rdp-sidebar-info">
                     <Phone size={16} />
-                    {signedIn ? (
+                    {showContacts ? (
                       <a href={`tel:${rental.no_telepon}`} className="rdp-contact-link">
                         {rental.no_telepon || (isEn ? "No phone" : "Tidak ada nomor")}
                       </a>

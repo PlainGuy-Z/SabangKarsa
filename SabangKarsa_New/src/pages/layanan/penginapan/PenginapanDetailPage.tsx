@@ -9,6 +9,7 @@ import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
+import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import "./PenginapanDetailPage.css";
 
@@ -28,7 +29,7 @@ export default function PenginapanDetailPage() {
   useEffect(() => {
     const fetchDetail = async () => {
       try {
-        const res = await fetch(`${API_URL}/penginapan/${id}`);
+        const res = await fetchListing(`penginapan/${id}`);
         const data = await res.json();
 
         setPenginapan(data);
@@ -69,7 +70,7 @@ export default function PenginapanDetailPage() {
       alert(response.status === 409 ? t("pd-rate-done") : t("pd-thanks"));
       
       // refresh data
-      const res = await fetch(`${API_URL}/penginapan/${id}`);
+      const res = await fetchListing(`penginapan/${id}`);
       const data = await res.json();
 
       setPenginapan(data);
@@ -90,6 +91,8 @@ export default function PenginapanDetailPage() {
       <NotFound title="Data" message={t("pd-not-found")} buttonText={t("back-btn")} buttonRoute="/layanan/penginapan" />
     );
   }
+
+  const showContacts = signedIn && !penginapan.kontakDisembunyikan;
 
   return (
     <div className="pdp-page">
@@ -235,7 +238,7 @@ export default function PenginapanDetailPage() {
                 <div className="pdp-sidebar-contacts">
                   <div className="pdp-sidebar-info">
                     <Phone size={16} />
-                    {signedIn ? (
+                    {showContacts ? (
                       <a href={`tel:${penginapan.no_telepon}`} className="pdp-contact-link">
                         {penginapan.no_telepon || t("pd-no-phone")}
                       </a>
@@ -245,12 +248,12 @@ export default function PenginapanDetailPage() {
                   </div>
                   <div className="pdp-sidebar-info">
                     <Mail size={16} />
-                    {signedIn ? (
+                    {showContacts ? (
                       <a href={`mailto:${penginapan.email}`} className="pdp-contact-link">
                         {penginapan.email || t("pd-no-email")}
                       </a>
                     ) : (
-                      <span>{penginapan.email ? "********@gmail.com" : t("pd-no-email")}</span>
+                      <span>********</span>
                     )}
                   </div>
                 </div>
