@@ -1,19 +1,27 @@
 const Booking = require("../models/Booking");
 const Penginapan = require("../models/Penginapan");
-const { Invoice } = require('xendit-node');
-
-// Initialize Xendit Invoice client (v7)
-const invoiceClient = new Invoice({
-  secretKey: process.env.XENDIT_SECRET_KEY,
-});
+const ipaymu = require("../utils/ipaymu");
+const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
+const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 
 exports.createBooking = async (req, res) => {
   try {
-    const { penginapan, check_in_date, check_out_date, jumlah_kamar } = req.body;
+    const { penginapan, check_in_date, check_out_date } = req.body;
 
     // Step 0: Validasi input
-    if (!jumlah_kamar || jumlah_kamar < 1) {
+    const jumlah_kamar = parsePositiveInteger(req.body.jumlah_kamar);
+    if (!jumlah_kamar) {
       return res.status(400).json({ error: "Jumlah kamar harus diisi minimal 1" });
+    }
+    const range = parseDateRange(check_in_date, check_out_date);
+    if (!range) {
+      return res.status(400).json({ error: "Tanggal check-in dan check-out tidak valid" });
+    }
+    if (!isObjectId(penginapan)) {
+      return res.status(400).json({ error: "Penginapan tidak valid" });
+    }
+    if (!ipaymu.isConfigured()) {
+      return res.status(503).json({ error: PAYMENT_UNAVAILABLE });
     }
 
     const penginapanData = await Penginapan.findById(penginapan);
@@ -24,13 +32,9 @@ exports.createBooking = async (req, res) => {
     // Step 1: Cari booking lain yang overlap
     const overlappingBookings = await Booking.find({
       penginapan,
-      status_pembayaran: { $in: ["pending", "paid"] },
-      $or: [
-        {
-          check_in_date: { $lt: new Date(check_out_date) },
-          check_out_date: { $gt: new Date(check_in_date) },
-        },
-      ],
+      check_in_date: { $lt: range.end },
+      check_out_date: { $gt: range.start },
+      ...activeBookingFilter(),
     });
 
     const totalKamarTerbooking = overlappingBookings.reduce((sum, b) => sum + b.jumlah_kamar, 0);
@@ -38,72 +42,43 @@ exports.createBooking = async (req, res) => {
       return res.status(400).json({ error: "Kamar tidak tersedia pada tanggal tersebut" });
     }
 
-    // Step 2: Hitung total harga
-    const lamaInap = Math.ceil(
-      (new Date(check_out_date) - new Date(check_in_date)) / (1000 * 60 * 60 * 24)
-    );
-    if (lamaInap < 1) {
-      return res.status(400).json({ error: "Tanggal check-in dan check-out tidak valid" });
+    // Step 2: Hitung total harga di server
+    const total_harga = Math.round(penginapanData.hargaPerMalam * range.days * jumlah_kamar);
+    if (!(total_harga > 0)) {
+      return res.status(400).json({ error: "Harga penginapan belum tersedia" });
     }
-
-    const total_harga = penginapanData.hargaPerMalam * lamaInap * jumlah_kamar;
 
     // Step 3: Buat booking di DB
     const booking = await Booking.create({
       user: req.user.id,
       penginapan,
-      check_in_date,
-      check_out_date,
+      check_in_date: range.start,
+      check_out_date: range.end,
       jumlah_kamar,
       total_harga,
-      status_pembayaran: 'pending',
+      status_pembayaran: "pending",
     });
 
-    // Step 4: Create Xendit Invoice (v7 API)
-    try {
-      const invoice = await invoiceClient.createInvoice({
-        data: {
-          externalId: booking._id.toString(),
-          amount: total_harga,
-          payerEmail: req.user.email || 'customer@sabangkarsa.com',
-          description: `Booking ${penginapanData.nama} - ${jumlah_kamar} kamar, ${lamaInap} malam`,
-          invoiceDuration: 86400, // 24 hours
-          successRedirectUrl: `${process.env.FRONTEND_URL}/pesanan?payment=success`,
-          failureRedirectUrl: `${process.env.FRONTEND_URL}/pesanan?payment=failed`,
-          currency: 'IDR',
-        },
-      });
-
-      // Update booking with payment info
-      booking.payment_id = invoice.id;
-      await booking.save();
-
-      console.log('✅ Xendit invoice created for booking:', booking._id);
-
-      return res.status(201).json({
-        success: true,
-        message: 'Booking berhasil dibuat',
-        booking,
-        payment_url: invoice.invoiceUrl,
-      });
-
-    } catch (xenditError) {
-      console.error('❌ Xendit error:', xenditError);
-      
-      // Booking sudah dibuat tapi payment gagal - tetap return booking
-      return res.status(201).json({
-        success: true,
-        message: 'Booking berhasil dibuat, tetapi payment link gagal. Silakan hubungi admin.',
-        booking,
-        payment_url: null,
-      });
+    // Step 4: Buat halaman pembayaran iPaymu
+    const payment_url = await startPayment(booking, "PNG", {
+      product: penginapanData.nama,
+      description: `${jumlah_kamar} kamar, ${range.days} malam`,
+      amount: total_harga,
+      user: req.user,
+    });
+    if (!payment_url) {
+      return res.status(502).json({ error: PAYMENT_FAILED });
     }
 
-
-
+    res.status(201).json({
+      success: true,
+      message: "Booking berhasil dibuat",
+      booking,
+      payment_url,
+    });
   } catch (err) {
     console.error("❌ Error in createBooking:", err);
-    res.status(400).json({ error: err.message || "Unknown error" });
+    res.status(500).json({ error: "Gagal membuat pesanan" });
   }
 };
 
