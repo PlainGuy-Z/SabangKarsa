@@ -128,7 +128,10 @@ export function VerificationFormPage() {
         body: formDataToSend
       });
       if (res.ok) navigate('/');
-      else setErrors({ submit: t("vf-err-msg-4") });
+      else {
+        const data = await res.json().catch(() => ({}));
+        setErrors({ submit: data.error || t("vf-err-msg-4") });
+      }
     } catch (e) {
       console.error('Error:', e);
       setErrors({ submit: t("vf-err-msg-5") });
