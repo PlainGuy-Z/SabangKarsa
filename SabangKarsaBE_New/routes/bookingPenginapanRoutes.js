@@ -9,6 +9,7 @@ const {
 } = require("../controllers/bookingPenginapanController");
 
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
+const { requireVerifiedEmail } = require("../utils/email-verification");
 const router = express.Router();
 
 /**
@@ -68,7 +69,7 @@ const router = express.Router();
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, createBooking);
+router.post("/", verifyToken, requireVerifiedEmail, createBooking);
 
 /**
  * @swagger

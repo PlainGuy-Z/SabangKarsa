@@ -26,6 +26,10 @@ const userSchema = new mongoose.Schema(
     alamat: {
       type: String,
     },
+    // false = menunggu verifikasi. Tidak diisi = akun lama.
+    emailVerified: {
+      type: Boolean,
+    },
     role: {
       type: String,
       enum: ["buyer", "seller", "admin"],

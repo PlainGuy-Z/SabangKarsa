@@ -1,6 +1,8 @@
   const User = require("../models/User");
   const bcrypt = require("bcryptjs");
   const jwt = require("jsonwebtoken");
+  const { isMailConfigured } = require("../utils/mailer");
+  const { sendVerification } = require("../utils/email-verification");
 
   // Mencegah operator database (mis. {"$ne": null}) masuk sebagai nilai pencarian.
   const isText = (value) => typeof value === "string" && value.length > 0;
@@ -28,8 +30,10 @@
         password: hashed, 
         role, 
         no_hp, 
-        alamat 
+        alamat,
+        emailVerified: isMailConfigured() ? false : undefined,
       });
+      if (isMailConfigured()) await sendVerification(user);
 
       const token = jwt.sign(
         { id: user._id, role: user.role, email: user.email, name: user.name },

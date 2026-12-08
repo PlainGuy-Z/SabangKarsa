@@ -6,6 +6,7 @@ const {
   getStatusVerifikasi,
 } = require("../controllers/verifikasiSellerController");
 const upload = require("../middleware/uploadVerifikasi"); // multer config
+const { requireVerifiedEmail } = require("../utils/email-verification");
 
 /**
  * @swagger
@@ -53,6 +54,7 @@ const upload = require("../middleware/uploadVerifikasi"); // multer config
 router.post(
   "/",
   verifyToken,
+  requireVerifiedEmail,
   upload.fields([
     { name: "npwp", maxCount: 1 },
     { name: "ktp", maxCount: 1 },

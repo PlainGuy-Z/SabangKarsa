@@ -11,12 +11,16 @@ const {
 } = require("../controllers/authController");
 const { verifyToken } = require("../middleware/auth");
 const { loginLimiters, registerLimiter } = require("../middleware/security");
+const { showConfirmation, confirmEmail } = require("../utils/email-verification");
 
 const router = express.Router();
 
 router.post("/register", registerLimiter, register);
 router.post("/login", ...loginLimiters, login);
 router.post("/logout", logout);
+
+router.get("/verify-email", showConfirmation);
+router.post("/verify-email", express.urlencoded({ extended: false }), confirmEmail);
 
 // Google login
 router.get(

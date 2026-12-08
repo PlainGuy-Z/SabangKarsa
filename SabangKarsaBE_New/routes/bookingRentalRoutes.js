@@ -7,6 +7,7 @@ const {
   getBookingsForSeller,
 } = require("../controllers/bookingRentalController");
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
+const { requireVerifiedEmail } = require("../utils/email-verification");
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/BookingRental'
  */
-router.post("/", verifyToken, createBooking);
+router.post("/", verifyToken, requireVerifiedEmail, createBooking);
 
 /**
  * @swagger
