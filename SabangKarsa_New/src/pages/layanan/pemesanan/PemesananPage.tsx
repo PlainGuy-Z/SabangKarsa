@@ -120,6 +120,8 @@ export default function PemesananPage() {
       case 'expire':
       case 'cancel':
       case 'deny':
+      case 'failed':
+      case 'cancelled':
         return 'bg-red-500 text-white shadow-md';
       default:
         return 'bg-gray-500 text-white shadow-md';
@@ -137,9 +139,12 @@ export default function PemesananPage() {
       case 'expire':
         return t("usrbook-status-3");
       case 'cancel':
+      case 'cancelled':
         return t("usrbook-status-4");
       case 'deny':
         return t("usrbook-status-5");
+      case 'failed':
+        return t("usrbook-status-7");
       default:
         return status || t("usrbook-status-6");
     }
