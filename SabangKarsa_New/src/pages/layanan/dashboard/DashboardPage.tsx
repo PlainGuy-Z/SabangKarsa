@@ -30,7 +30,6 @@ export default function DashboardPage() {
     navigate(-1);
   }
 
-  const token = localStorage.getItem('token');
   const [searchParams] = useSearchParams();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editData, setEditData] = useState<EditData>({key: "", data: null});
@@ -60,7 +59,6 @@ export default function DashboardPage() {
   }, [t]);
 
   useEffect(() => {
-    if (!token) return;
     const fetchAll = async () => {
       try {
         const [rentalRes, penginapanRes, tourguideRes] = await Promise.all([
@@ -76,7 +74,7 @@ export default function DashboardPage() {
       }
     };
     fetchAll();
-  }, [token, t]);
+  }, [t]);
 
   // Filter data berdasarkan user
   const userRentals = rentalList.filter(item => (item.penyedia?._id || item.penyedia) === user?.id);

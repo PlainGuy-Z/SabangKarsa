@@ -9,6 +9,7 @@ import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
+import { isSignedIn } from "@/lib/session";
 import "./DetailTourGuidePage.css";
 
 interface TourGuide {
@@ -32,7 +33,7 @@ export default function DetailTourGuidePage() {
   const [guide, setGuide] = useState<TourGuide | null>(null);
   const [loading, setLoading] = useState(true);
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
-  const token = localStorage.getItem("token");
+  const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
 
@@ -131,7 +132,7 @@ export default function DetailTourGuidePage() {
                 <div className="tdp-sidebar-contacts">
                   <div className="tdp-sidebar-info">
                     <Phone size={16} />
-                    {token ? (
+                    {signedIn ? (
                       <a href={`tel:${guide.no_hp}`} className="tdp-contact-link">
                         {guide.no_hp || (isEn ? "No phone" : "Tidak ada nomor")}
                       </a>

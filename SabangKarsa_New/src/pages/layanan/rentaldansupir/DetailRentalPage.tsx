@@ -9,6 +9,7 @@ import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
+import { isSignedIn } from "@/lib/session";
 import "./DetailRentalPage.css";
 
 interface Rental {
@@ -31,7 +32,7 @@ export default function DetailRentalPage() {
   const [rental, setRental] = useState<Rental | null>(null);
   const [loading, setLoading] = useState(true);
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
-  const token = localStorage.getItem("token");
+  const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
   const navigate = useNavigate();
@@ -135,7 +136,7 @@ export default function DetailRentalPage() {
                 <div className="rdp-sidebar-contacts">
                   <div className="rdp-sidebar-info">
                     <Phone size={16} />
-                    {token ? (
+                    {signedIn ? (
                       <a href={`tel:${rental.no_telepon}`} className="rdp-contact-link">
                         {rental.no_telepon || (isEn ? "No phone" : "Tidak ada nomor")}
                       </a>

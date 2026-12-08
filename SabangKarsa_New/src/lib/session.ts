@@ -40,6 +40,15 @@ export async function checkSession(signal?: AbortSignal): Promise<SessionStatus>
   }
 }
 
+// Only a hint for what to show. The server still checks the session cookie.
+export function isSignedIn(): boolean {
+  try {
+    return Boolean(JSON.parse(localStorage.getItem("user") || "null")?.id);
+  } catch {
+    return false;
+  }
+}
+
 const onAuthPage = () => ["/login", "/register"].includes(window.location.pathname);
 
 export async function restoreSession(signal?: AbortSignal): Promise<void> {

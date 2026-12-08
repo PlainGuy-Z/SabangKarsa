@@ -57,7 +57,7 @@ test('API proxy takes precedence over the SPA fallback and prevents cached sessi
   const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(config.rewrites[0].source, '/api/:path*');
   assert.equal(config.rewrites[0].destination,
-    'https://sabangkarsa-production-3793.up.railway.app/api/:path*');
+    'https://sabangkarsa-production-3793.up.railway.app/api/:path**');
   assert.ok(config.headers.some(rule => rule.source === '/api/:path*' &&
     rule.headers.some(header => header.key === 'Cache-Control' && header.value.includes('no-store'))));
 });
@@ -172,3 +172,23 @@ for (const status of [401, 503]) {
     assert.equal(f.storage.has('user'), false);
   });
 }
+
+test('isSignedIn follows the stored user, not a token that is never saved', () => {
+  const f = fixture(async () => Response.json({ active: true }));
+  assert.equal(f.isSignedIn(), true);
+  for (const value of ['{}', 'null', 'not json', '"text"']) {
+    f.storage.set('user', value);
+    assert.equal(f.isSignedIn(), false, value);
+  }
+  f.storage.delete('user');
+  f.storage.set('token', 'left-over');
+  assert.equal(f.isSignedIn(), false);
+});
+
+test('no page decides what to show from a token in storage', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
+  const readers = walk(path.join(root, 'src')).filter(file =>
+    /\.(ts|tsx)$/.test(file) && /getItem\(\s*["']token["']\s*\)/.test(fs.readFileSync(file, 'utf8')));
+  assert.deepEqual(readers.map(file => path.relative(root, file)), []);
+});

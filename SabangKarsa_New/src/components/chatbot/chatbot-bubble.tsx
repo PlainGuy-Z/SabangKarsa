@@ -34,11 +34,9 @@ export function UserBubble({ message, save }: { message: string, save: boolean }
 
 export function BotBubble({
   message,
-  token,
   runFetch,
 }: {
   message: string;
-  token: string | undefined | null;
   runFetch: boolean;
 }) {
   const [response, setResponse] = useState("");
@@ -91,7 +89,7 @@ export function BotBubble({
     else {
       setResponse(message);
     }
-  }, [message, runFetch, token, t]);
+  }, [message, runFetch, t]);
 
   return (
     <div className="flex justify-start mb-2">

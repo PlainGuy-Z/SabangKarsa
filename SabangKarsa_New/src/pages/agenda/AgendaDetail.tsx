@@ -15,6 +15,7 @@ import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import data from "../../data/events.json";
 import { useTranslation } from "react-i18next";
+import { isSignedIn } from "@/lib/session";
 import "../../i18n/i18n"
 
 interface Event {
@@ -44,7 +45,7 @@ export function AgendaDetail() {
   const [event, setEvent] = useState<Event | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const token = localStorage.getItem("token");
+  const signedIn = isSignedIn();
   const { t } = useTranslation();
 
   // useEffect(() => {
@@ -277,7 +278,7 @@ export function AgendaDetail() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">{t("agenda-contact")}</span>
-                    {token ? (
+                    {signedIn ? (
                       <a
                         href={`mailto:${event.contact}`}
                         className="text-emerald-600 text-wrap truncate dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-medium underline transition-colors"

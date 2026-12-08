@@ -14,11 +14,10 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
     const localMessages = localStorage.getItem("chatbot") || "{\"user\": [], \"bot\": []}";
     const messages = JSON.parse(localMessages) as ChatbotMessages;
     const tempElements: React.ReactNode[] = [];
-    const token = localStorage.getItem("token") || "";
 
     for (let index = 0; index < messages.bot.length; index++) {
         tempElements.push(<UserBubble key={`user-${index}`} message={messages.user[index]} save={false} />);
-        tempElements.push(<BotBubble key={`bot-${index}`} message={messages.bot[index]} token={token} runFetch={false} />)
+        tempElements.push(<BotBubble key={`bot-${index}`} message={messages.bot[index]} runFetch={false} />)
     }
 
     const [elements, setElements] = useState<React.ReactNode[]>(tempElements);
@@ -30,7 +29,7 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
         
         if (inputValue) {
             setElements(prev => [...prev, <UserBubble key={`user-${prev.length}`} message={inputValue} save={true} />]);
-            setElements(prev => [...prev, <BotBubble key={`bot-${prev.length}`} message={inputValue} token={token} runFetch={true} />]);
+            setElements(prev => [...prev, <BotBubble key={`bot-${prev.length}`} message={inputValue} runFetch={true} />]);
             
             // Clear input after sending
             if (inputRef.current) {

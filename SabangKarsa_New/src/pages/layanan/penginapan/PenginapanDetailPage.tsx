@@ -9,6 +9,7 @@ import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
+import { isSignedIn } from "@/lib/session";
 import "./PenginapanDetailPage.css";
 
 export default function PenginapanDetailPage() {
@@ -19,7 +20,7 @@ export default function PenginapanDetailPage() {
   const [hasRated, setHasRated] = useState(false);
   const localStorageKey = `rated_penginapan_${id}`;
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
-  const token = localStorage.getItem("token");
+  const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
   const navigate = useNavigate();
@@ -229,7 +230,7 @@ export default function PenginapanDetailPage() {
                 <div className="pdp-sidebar-contacts">
                   <div className="pdp-sidebar-info">
                     <Phone size={16} />
-                    {token ? (
+                    {signedIn ? (
                       <a href={`tel:${penginapan.no_telepon}`} className="pdp-contact-link">
                         {penginapan.no_telepon || t("pd-no-phone")}
                       </a>
@@ -239,7 +240,7 @@ export default function PenginapanDetailPage() {
                   </div>
                   <div className="pdp-sidebar-info">
                     <Mail size={16} />
-                    {token ? (
+                    {signedIn ? (
                       <a href={`mailto:${penginapan.email}`} className="pdp-contact-link">
                         {penginapan.email || t("pd-no-email")}
                       </a>
