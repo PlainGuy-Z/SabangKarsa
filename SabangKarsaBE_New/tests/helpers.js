@@ -3,6 +3,10 @@ const express = require("express");
 const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
 
+// Tes tidak boleh membaca .env asli atau menghubungi layanan luar.
+require("dotenv").config = () => ({ parsed: {} });
+require("cloudinary").v2.api.ping = async () => ({ status: "ok" });
+
 process.env.JWT_SECRET = "test-secret";
 Object.assign(process.env, {
   IPAYMU_VA: "0000001234567890",
@@ -47,7 +51,8 @@ async function serve(t, mountPath, router) {
     } catch {
       json = text;
     }
-    return { status: response.status, body: json };
+    const cookie = response.headers.get("set-cookie");
+    return { status: response.status, body: json, ...(cookie ? { cookie } : {}) };
   };
 }
 
