@@ -58,3 +58,11 @@ test("PAYMENT_EXPIRY_HOURS mengatur lama penahanan; nilai tidak wajar diabaikan"
     assert.equal(paymentExpiryHours(), hours, value);
   }
 });
+
+test("tanggal yang sudah lewat di Sabang (WIB) ditolak", () => {
+  // 02.00 WIB tanggal 9 Desember masih tanggal 8 menurut UTC.
+  const now = new Date("2026-12-08T19:00:00Z");
+  assert.equal(parseDateRange("2026-12-08", "2026-12-10", now), null);
+  assert.equal(parseDateRange("2020-01-01", "2020-01-03", now), null);
+  assert.equal(parseDateRange("2026-12-09", "2026-12-10", now).days, 1);
+});

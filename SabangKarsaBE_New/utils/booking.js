@@ -4,12 +4,18 @@ const MAX_DAYS = 365;
 
 const isObjectId = (value) => typeof value === "string" && /^[0-9a-f]{24}$/i.test(value);
 
-function parseDateRange(startValue, endValue) {
+const WIB_MS = 7 * 60 * 60 * 1000;
+
+// Awal hari ini di Sabang, sebanding dengan tanggal "YYYY-MM-DD" dari formulir.
+const todayInSabang = (now) => new Date(new Date(now.getTime() + WIB_MS).toISOString().slice(0, 10));
+
+function parseDateRange(startValue, endValue, now = new Date()) {
   if (typeof startValue !== "string" || typeof endValue !== "string") return null;
   const start = new Date(startValue);
   const end = new Date(endValue);
   const days = Math.ceil((end - start) / DAY_MS);
   if (!(days >= 1 && days <= MAX_DAYS)) return null;
+  if (start < todayInSabang(now)) return null;
   return { start, end, days };
 }
 
