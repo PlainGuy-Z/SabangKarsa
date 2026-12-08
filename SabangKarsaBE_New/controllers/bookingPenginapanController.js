@@ -100,6 +100,13 @@ exports.getBookingById = async (req, res) => {
     );
     if (!booking)
       return res.status(404).json({ error: "Booking tidak ditemukan" });
+
+    const allowed =
+      booking.user.toString() === req.user.id ||
+      req.user.role === "admin" ||
+      booking.penginapan?.penyedia?.toString() === req.user.id;
+    if (!allowed) return res.status(403).json({ error: "Akses ditolak" });
+
     res.json(booking);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -133,6 +140,11 @@ exports.deleteBooking = async (req, res) => {
       return res.status(403).json({ error: "Akses ditolak" });
     }
 
+    // Bukti pesanan lunas dibutuhkan untuk layanan dan refund.
+    if (booking.status_pembayaran === "paid" && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Pesanan lunas tidak bisa dihapus. Hubungi kami untuk pembatalan." });
+    }
+
     await booking.deleteOne();
     res.json({ message: "Booking dihapus" });
   } catch (err) {
@@ -149,7 +161,7 @@ exports.getBookingsForSeller = async (req, res) => {
 
       // Cari booking untuk penginapan tersebut
       const bookings = await Booking.find({ penginapan: { $in: penginapanIds } })
-        .populate("user")
+        .populate("user", "name email no_hp")
         .populate("penginapan");
   
       res.status(200).json({

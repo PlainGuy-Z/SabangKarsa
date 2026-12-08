@@ -79,7 +79,7 @@ exports.getUserBookings = async (req, res) => {
 // Ambil semua booking (admin)
 exports.getAllBookings = async (req, res) => {
   try {
-    const bookings = await BookingRental.find().populate("user rental");
+    const bookings = await BookingRental.find().populate("user", "name email no_hp").populate("rental");
     res.json(bookings);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -94,7 +94,7 @@ exports.getBookingsForSeller = async (req, res) => {
     
     // Cari booking untuk rental tersebut
     const bookings = await BookingRental.find({ rental: { $in: rentalIds } })
-      .populate("user")
+      .populate("user", "name email no_hp")
       .populate("rental");
 
     res.status(200).json({

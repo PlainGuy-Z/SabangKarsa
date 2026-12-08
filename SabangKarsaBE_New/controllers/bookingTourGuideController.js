@@ -83,7 +83,7 @@ exports.getUserBookings = async (req, res) => {
 // Ambil semua booking (admin)
 exports.getAllBookings = async (req, res) => {
   try {
-    const data = await Booking.find().populate("user tourGuide");
+    const data = await Booking.find().populate("user", "name email no_hp").populate("tourGuide");
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -112,7 +112,7 @@ exports.getBookingsForSeller = async (req, res) => {
 
     // Cari semua booking di mana tourGuide adalah user seller ini
     const bookings = await Booking.find({ tourGuide: { $in: tourguideIds } })
-      .populate("user")
+      .populate("user", "name email no_hp")
       .populate("tourGuide");  // opsional
 
     res.status(200).json({
