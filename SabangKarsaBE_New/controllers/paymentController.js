@@ -1,124 +1,86 @@
-const { Invoice } = require('xendit-node');
+const ipaymu = require("../utils/ipaymu");
+const Booking = require("../models/Booking");
+const BookingRental = require("../models/BookingRental");
+const BookingTourGuide = require("../models/BookingTourGuide");
 
-// Initialize Xendit Invoice client (v7)
-const invoiceClient = new Invoice({
-  secretKey: process.env.XENDIT_SECRET_KEY,
-});
-
-// Create Xendit Invoice
-exports.createInvoice = async (req, res) => {
-  try {
-    const { amount, description, externalId, payerEmail } = req.body;
-    
-    if (!amount || !externalId || !payerEmail) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: amount, externalId, payerEmail' 
-      });
-    }
-
-    const invoice = await invoiceClient.createInvoice({
-      data: {
-        externalId: externalId,
-        amount: amount,
-        payerEmail: payerEmail,
-        description: description || `Payment for booking ${externalId}`,
-        invoiceDuration: 86400, // 24 hours
-        successRedirectUrl: `${process.env.FRONTEND_URL}/pesanan?payment=success`,
-        failureRedirectUrl: `${process.env.FRONTEND_URL}/pesanan?payment=failed`,
-        currency: 'IDR',
-      },
-    });
-
-    console.log('✅ Xendit invoice created:', invoice.id);
-
-    res.json({
-      id: invoice.id,
-      external_id: invoice.externalId,
-      invoice_url: invoice.invoiceUrl,
-      status: invoice.status,
-      amount: invoice.amount,
-      expiry_date: invoice.expiryDate,
-    });
-  } catch (error) {
-    console.error('❌ Xendit create invoice error:', error);
-    res.status(500).json({ 
-      error: error.message || 'Failed to create payment invoice' 
-    });
-  }
+const BOOKING_TYPES = {
+  PNG: { Model: Booking, totalKey: "total_harga" },
+  RNT: { Model: BookingRental, totalKey: "totalHarga" },
+  TG: { Model: BookingTourGuide, totalKey: "totalHarga" },
 };
 
+// Kode status dari Cek Transaksi iPaymu.
+const PAID = [1, 6, 7]; // berhasil, berhasil belum cair, escrow
+const FAILED = [-2, 2, 5]; // kedaluwarsa, batal, gagal
 
-// Handle Xendit Webhook
-exports.handleWebhook = async (req, res) => {
+const sameSession = (a, b) => Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
+
+// Cari pesanan milik transaksi ini. Referensi dari iPaymu lebih dipercaya daripada
+// isi notifikasi; bila iPaymu tidak mengirimnya, ID sesi pesanan harus cocok.
+async function findBooking(transaction, notified) {
+  const reference = String(transaction.ReferenceId || notified.reference_id || "");
+  const match = /^(PNG|RNT|TG)-([0-9a-f]{24})$/i.exec(reference);
+  if (!match) return null;
+
+  const type = BOOKING_TYPES[match[1].toUpperCase()];
+  const booking = await type.Model.findById(match[2]);
+  if (!booking) return null;
+  if (!transaction.ReferenceId && !sameSession(transaction.SessionId, booking.payment_id)) return null;
+  return { ...type, booking };
+}
+
+async function applyStatus({ Model, totalKey, booking }, transaction) {
+  const status = Number(transaction.Status);
+
+  if (PAID.includes(status)) {
+    if (!(Number(transaction.Amount) >= booking[totalKey])) {
+      console.warn(`Nominal iPaymu kurang untuk pesanan ${booking._id}; perlu dicek manual`);
+      return;
+    }
+    // Pesanan yang sudah dibatalkan admin tidak dihidupkan lagi.
+    await Model.updateOne(
+      { _id: booking._id, status_pembayaran: { $in: ["pending", "failed"] } },
+      { status_pembayaran: "paid" }
+    );
+  } else if (FAILED.includes(status)) {
+    await Model.updateOne({ _id: booking._id, status_pembayaran: "pending" }, { status_pembayaran: "failed" });
+  }
+}
+
+// Notifikasi dari iPaymu (publik). Isinya hanya dianggap petunjuk:
+// status pesanan diambil dari Cek Transaksi.
+exports.handleNotify = async (req, res) => {
+  if (!ipaymu.isConfigured()) {
+    return res.status(503).json({ error: "Pembayaran belum dikonfigurasi" });
+  }
+  const notified = req.body || {};
+  if (!ipaymu.verifyCallbackSignature(notified, req.get("x-signature"))) {
+    console.warn("Notifikasi iPaymu ditolak: tanda tangan tidak cocok");
+    return res.status(401).json({ error: "Tanda tangan tidak valid" });
+  }
+  const transactionId = String(notified.trx_id ?? "");
+  if (!/^\d+$/.test(transactionId)) {
+    return res.status(400).json({ error: "trx_id tidak valid" });
+  }
+
+  let transaction;
   try {
-    const callbackToken = req.headers['x-callback-token'];
-    
-    // Verify callback token
-    if (callbackToken !== process.env.XENDIT_CALLBACK_TOKEN) {
-      console.error('❌ Invalid callback token');
-      return res.status(403).json({ error: 'Invalid callback token' });
-    }
+    transaction = await ipaymu.checkTransaction(transactionId);
+  } catch (err) {
+    console.error("Cek transaksi iPaymu gagal:", err.message);
+    return res.status(502).json({ error: "Cek transaksi gagal" }); // iPaymu akan mengirim ulang
+  }
 
-    const { external_id, status, id } = req.body;
-    
-    console.log('📥 Xendit webhook received:', { external_id, status, id });
-
-    // Import models (avoid circular dependency)
-    const Booking = require('../models/Booking');
-    const BookingPaket = require('../models/BookingPaket');
-    const BookingRental = require('../models/BookingRental');
-    const BookingTourGuide = require('../models/BookingTourGuide');
-
-    // Try to find booking in all collections.
-    // Note: external_id for Penginapan is the ObjectId, but for Rental and TourGuide it's a custom string (e.g. ORDER-xxx) which we saved in payment_id (during create transaction)
-    let booking;
-    // Check Penginapan first (where external_id is the _id)
-    if (external_id.match(/^[0-9a-fA-F]{24}$/)) {
-      booking = await Booking.findById(external_id);
-      if (!booking) booking = await BookingPaket.findById(external_id);
-    }
-    
-    // If not found, check other collections by payment_id
-    if (!booking) booking = await BookingRental.findOne({ payment_id: external_id });
-    if (!booking) booking = await BookingTourGuide.findOne({ payment_id: external_id });
-
-    if (booking) {
-      // Update payment status based on Xendit status
-      if (status === 'PAID') {
-        booking.status_pembayaran = 'paid';
-      } else if (status === 'EXPIRED') {
-        booking.status_pembayaran = 'failed';
-      }
-      booking.payment_id = id;
-      await booking.save();
-
-      console.log('✅ Booking updated:', booking._id, 'Status:', booking.status_pembayaran);
+  try {
+    const found = await findBooking(transaction, notified);
+    if (found) {
+      await applyStatus(found, transaction);
     } else {
-      console.warn('⚠️ Booking not found:', external_id);
+      console.warn(`Notifikasi iPaymu trx ${transactionId} tidak cocok dengan pesanan mana pun`);
     }
-
-    res.json({ received: true });
-  } catch (error) {
-    console.error('❌ Webhook error:', error);
-    res.status(500).json({ error: error.message });
-  }
-};
-
-// Check Payment Status
-exports.checkPaymentStatus = async (req, res) => {
-  try {
-    const { invoiceId } = req.params;
-
-    const invoice = await invoiceClient.getInvoiceById({ invoiceId: invoiceId });
-
-    res.json({
-      id: invoice.id,
-      external_id: invoice.externalId,
-      status: invoice.status,
-      amount: invoice.amount,
-    });
-  } catch (error) {
-    console.error('❌ Check payment status error:', error);
-    res.status(500).json({ error: error.message });
+    res.json({ status: "OK" });
+  } catch (err) {
+    console.error("Gagal memproses notifikasi iPaymu:", err.message);
+    res.status(500).json({ error: "Gagal memproses notifikasi" });
   }
 };
