@@ -15,9 +15,27 @@ test("isObjectId only accepts a 24 character hex string", () => {
   }
 });
 
-test("parseDateRange counts started days", () => {
+test("parseDateRange counts nights between two calendar dates", () => {
   assert.equal(parseDateRange("2027-01-01", "2027-01-04").days, 3);
-  assert.equal(parseDateRange("2027-01-01T10:00:00Z", "2027-01-02T11:00:00Z").days, 2);
+  assert.equal(parseDateRange("2028-02-28", "2028-03-01").days, 2);
+});
+
+test("jam tidak diterima: dua pesanan di hari yang sama tidak boleh lolos dari cek bentrok", () => {
+  for (const [start, end] of [
+    ["2027-03-01T23:59:59.999Z", "2027-03-02T00:00:00Z"],
+    ["2027-03-01T00:00:00Z", "2027-03-01T23:59:00Z"],
+    ["2027-03-01", "2027-03-02T05:00:00+07:00"],
+    ["2027/03/01", "2027/03/02"],
+    ["March 1, 2027", "March 2, 2027"],
+  ]) {
+    assert.equal(parseDateRange(start, end), null, start);
+  }
+});
+
+test("tanggal yang tidak ada di kalender ditolak", () => {
+  for (const [start, end] of [["2027-02-30", "2027-03-05"], ["2027-03-01", "2027-04-31"], ["2027-13-01", "2027-13-02"]]) {
+    assert.equal(parseDateRange(start, end), null, start);
+  }
 });
 
 test("parseDateRange rejects ranges that would give a free or negative price", () => {

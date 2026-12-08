@@ -9,11 +9,19 @@ const WIB_MS = 7 * 60 * 60 * 1000;
 // Awal hari ini di Sabang, sebanding dengan tanggal "YYYY-MM-DD" dari formulir.
 const todayInSabang = (now) => new Date(new Date(now.getTime() + WIB_MS).toISOString().slice(0, 10));
 
+// Hanya "YYYY-MM-DD" yang benar-benar ada di kalender. Jam akan membuat dua pesanan
+// di hari yang sama tampak tidak bersinggungan.
+function parseDay(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? date : null;
+}
+
 function parseDateRange(startValue, endValue, now = new Date()) {
-  if (typeof startValue !== "string" || typeof endValue !== "string") return null;
-  const start = new Date(startValue);
-  const end = new Date(endValue);
-  const days = Math.ceil((end - start) / DAY_MS);
+  const start = parseDay(startValue);
+  const end = parseDay(endValue);
+  if (!start || !end) return null;
+  const days = (end - start) / DAY_MS;
   if (!(days >= 1 && days <= MAX_DAYS)) return null;
   if (start < todayInSabang(now)) return null;
   return { start, end, days };
