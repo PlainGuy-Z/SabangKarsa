@@ -58,14 +58,16 @@ if (process.env.NODE_ENV !== 'production') {
 
 const rateLimit = require('express-rate-limit');
 
-// Rate limiter global: 100 request per 15 menit per IP
+// Rate limiter global: 500 request per 15 menit per IP
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
-  message: { error: 'Terlalu banyak request, coba lagi nanti' }
+  message: { error: 'Terlalu banyak request, coba lagi nanti' },
+  skip: (req) => req.path === '/health',
 });
 
-app.use('/api/', globalLimiter);
+// Semua alamat: rute juga tersedia tanpa awalan /api.
+app.use(globalLimiter);
 
 const requireDatabase = (req, res, next) => {
   if (mongoose.connection.readyState !== 1) {
