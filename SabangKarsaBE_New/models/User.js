@@ -1,5 +1,10 @@
 const mongoose = require("mongoose");
 
+function hidePassword(doc, ret) {
+  delete ret.password;
+  return ret;
+}
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -27,7 +32,12 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    // Hash kata sandi tidak pernah ikut dikirim sebagai JSON.
+    toJSON: { transform: hidePassword },
+    toObject: { transform: hidePassword },
+  }
 );
 
 module.exports = mongoose.model("User", userSchema);
