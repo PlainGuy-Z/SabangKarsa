@@ -82,6 +82,9 @@ function normalizeCallbackValue(key, value) {
 
 // Dua cara urut yang ada di dokumentasi iPaymu: contoh JavaScript dan PHP (ksort).
 const SORTERS = [(a, b) => a.localeCompare(b), (a, b) => (a < b ? -1 : a > b ? 1 : 0)];
+// Kolom yang dibiarkan teks. Pada notifikasi kedaluwarsa, iPaymu menandatangani
+// transaction_status_code sebagai teks, sedangkan pada status lain sebagai angka.
+const AS_TEXT = [[], ["transaction_status_code"]];
 // PHP json_encode menulis huruf non-ASCII sebagai \uXXXX.
 const escapeUnicode = (json) =>
   json.replace(/[\u0080-\uffff]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
@@ -96,16 +99,17 @@ function verifyCallbackSignature(body, signature) {
   delete source.signature;
   const given = Buffer.from(signature, "hex");
 
-  return SORTERS.some((sorter) => {
+  const signs = (sorter, asText) => {
     const sorted = {};
     for (const key of Object.keys(source).sort(sorter)) {
-      sorted[key] = normalizeCallbackValue(key, source[key]);
+      sorted[key] = asText.includes(key) ? String(source[key]) : normalizeCallbackValue(key, source[key]);
     }
     const json = JSON.stringify(sorted).replace(/\//g, "\\/");
     return [json, escapeUnicode(json)].some((candidate) =>
       crypto.timingSafeEqual(Buffer.from(hmac(candidate, va), "hex"), given)
     );
-  });
+  };
+  return SORTERS.some((sorter) => AS_TEXT.some((asText) => signs(sorter, asText)));
 }
 
 module.exports = { isConfigured, isSandbox, createPayment, checkTransaction, transactionHistory, verifyCallbackSignature };

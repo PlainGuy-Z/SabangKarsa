@@ -169,3 +169,19 @@ test("batas bayar di iPaymu sama dengan lama tanggal ditahan", async () => {
 
   assert.equal(JSON.parse(calls[0].options.body).expired, 6);
 });
+
+// Dilihat di sandbox: pada notifikasi kedaluwarsa, iPaymu menandatangani
+// transaction_status_code sebagai teks, sedangkan status_code tetap angka.
+test("notifikasi kedaluwarsa dengan kode status bertipe teks diterima", () => {
+  const body = {
+    trx_id: "4719", status: "expired", status_code: "-2", transaction_status_code: "-2",
+    reference_id: "PNG-1", paid_at: "",
+  };
+  const canonical =
+    '{"additional_info":[],"paid_at":"","reference_id":"PNG-1","status":"expired",' +
+    '"status_code":-2,"transaction_status_code":"-2","trx_id":4719}';
+
+  assert.equal(ipaymu.verifyCallbackSignature(body, hmac(canonical, ENV.IPAYMU_VA)), true);
+  assert.equal(ipaymu.verifyCallbackSignature({ ...body, transaction_status_code: "1" }, hmac(canonical, ENV.IPAYMU_VA)), false);
+  assert.equal(ipaymu.verifyCallbackSignature(body, hmac(canonical, "bukan-va")), false);
+});
