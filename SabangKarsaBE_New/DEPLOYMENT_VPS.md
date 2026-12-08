@@ -81,10 +81,13 @@ JWT_SECRET=generate_a_super_secure_random_string_here
 # Frontend URL
 FRONTEND_URL=https://your-nextjs-domain.vercel.app
 
-# Xendit (Get from https://dashboard.xendit.co)
-XENDIT_SECRET_KEY=xnd_production_your_key_here
-XENDIT_PUBLIC_KEY=xnd_public_production_your_key_here
-XENDIT_CALLBACK_TOKEN=your_webhook_callback_token
+# iPaymu (VA dan API Key dari menu Integrasi di dashboard iPaymu)
+# Sandbox: https://sandbox.ipaymu.com/integration
+# Production: https://my.ipaymu.com/integration (IP server dan domain harus didaftarkan)
+IPAYMU_VA=your_ipaymu_va_number
+IPAYMU_API_KEY=your_ipaymu_api_key
+IPAYMU_BASE_URL=https://sandbox.ipaymu.com/api/v2
+IPAYMU_NOTIFY_URL=https://www.sabangkarsa.com/api/payments/ipaymu/notify
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME=your_cloud_name
@@ -183,11 +186,10 @@ ufw enable
 ufw status
 ```
 
-### 11. Configure Xendit Webhook
-1. Login ke Xendit Dashboard: https://dashboard.xendit.co
-2. Go to Settings → Webhooks
-3. Add webhook URL: `https://api.yourdomain.com/api/payments/webhook`
-4. Copy callback token dan paste ke `.env` sebagai `XENDIT_CALLBACK_TOKEN`
+### 11. Konfigurasi iPaymu
+1. Ambil VA dan API Key dari dashboard iPaymu (menu Integrasi), isi di `.env`
+2. Isi `IPAYMU_NOTIFY_URL` dengan alamat publik `/api/payments/ipaymu/notify`
+3. Untuk production, daftarkan IP statis server dan domain di dashboard iPaymu
 
 ## ✅ Test Deployment
 
@@ -336,7 +338,7 @@ Your backend is now live at:
 Test full flow:
 1. Register/Login via frontend
 2. Browse accommodation
-3. Book & proceed to payment (Xendit)
+3. Book & proceed to payment (iPaymu)
 4. Payment callback updates booking status
 
 ---
