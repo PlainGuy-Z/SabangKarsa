@@ -271,7 +271,7 @@ export default function PenginapanDetailPage() {
             <h2 className="pdp-section-title">{t("pd-loc")}</h2>
             {penginapan.lokasi_maps && penginapan.lokasi_maps !== "not yet" ? (
               <iframe
-                src={`https://www.google.com/maps?q=${penginapan.nama}&output=embed`}
+                src={`https://www.google.com/maps?q=${encodeURIComponent(penginapan.nama)}&output=embed`}
                 className="pdp-map-iframe"
                 allowFullScreen
                 loading="lazy"
