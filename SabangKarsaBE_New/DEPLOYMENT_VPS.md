@@ -191,6 +191,15 @@ ufw status
 2. Isi `IPAYMU_NOTIFY_URL` dengan alamat publik `/api/payments/ipaymu/notify`
 3. Untuk production, daftarkan IP statis server dan domain di dashboard iPaymu
 
+### 12. Setelah deploy
+1. Isi `SMTP_*` di `.env` agar verifikasi email aktif
+2. Masuk sebagai admin, buka `/api/admin/ip`. Bila `ip` bukan alamat Anda, naikkan `TRUST_PROXY_HOPS`
+3. Tutup dokumen verifikasi lama yang masih publik (cek dulu, lalu jalankan):
+```bash
+node scripts/secure-verification-docs.js
+node scripts/secure-verification-docs.js --apply
+```
+
 ## ✅ Test Deployment
 
 ### Test API
