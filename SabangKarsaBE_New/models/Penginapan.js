@@ -59,6 +59,11 @@ const penginapanSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  // Akun yang sudah memberi rating; tidak ikut dikirim ke klien.
+  reviewers: {
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    select: false,
+  },
   pemilik_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",

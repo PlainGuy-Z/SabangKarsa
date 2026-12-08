@@ -168,22 +168,53 @@ test("rating di luar 1 sampai 5 ditolak", async (t) => {
   assert.equal(doc.rating, 4);
 });
 
-test("rating sah tetap diterima", async (t) => {
+const fakeRatingUpdate = (t, matchedCount = 1) =>
+  t.mock.method(Penginapan, "updateOne", async () => ({ matchedCount }));
+
+test("rating sah dicatat sekali per akun lewat satu update", async (t) => {
   const doc = penginapanDoc();
   t.mock.method(Penginapan, "findById", async () => doc);
+  const update = fakeRatingUpdate(t);
   const call = await serve(t, "/penginapan", require("../routes/penginapanRoutes"));
 
   const res = await call("PUT", `/${ID}`, { token: tokenFor(), body: { add_review: { rating: 2 }, nama: "Diretas" } });
 
   assert.equal(res.status, 200);
-  assert.equal(doc.rating, 3);
+  const [filter, pipeline] = update.mock.calls[0].arguments;
+  assert.equal(String(filter.reviewers.$ne), USER.id);
+  assert.deepEqual(Object.keys(pipeline[0].$set).sort(), ["jumlah_review", "rating", "reviewers"]);
   assert.equal(doc.nama, undefined);
+  assert.equal(doc.saved, 0);
+});
+
+test("rating kedua dari akun yang sama ditolak", async (t) => {
+  t.mock.method(Penginapan, "findById", async () => penginapanDoc());
+  fakeRatingUpdate(t, 0);
+  const call = await serve(t, "/penginapan", require("../routes/penginapanRoutes"));
+
+  const res = await call("PUT", `/${ID}`, { token: tokenFor(), body: { add_review: { rating: 5 } } });
+
+  assert.equal(res.status, 409);
+});
+
+test("pemilik tidak bisa mengisi atau menghapus daftar penilai", async (t) => {
+  const doc = { ...penginapanDoc(), penyedia: { toString: () => USER.id }, reviewers: ["asli"] };
+  t.mock.method(Penginapan, "findById", async () => doc);
+  t.mock.method(User, "findById", () => ({ select: async () => ({ role: "seller" }) }));
+  const call = await serve(t, "/penginapan", require("../routes/penginapanRoutes"));
+
+  await call("PUT", `/${ID}`, { token: tokenFor(), body: { reviewers: [], rating: 5, jumlah_review: 999 } });
+
+  assert.deepEqual(doc.reviewers, ["asli"]);
+  assert.equal(doc.rating, 4);
+  assert.equal(doc.jumlah_review, 1);
 });
 
 test("penilai tidak bisa mengganti foto penginapan milik orang lain", async (t) => {
   const { updatePenginapan } = require("../controllers/penginapanController");
   const doc = penginapanDoc();
   t.mock.method(Penginapan, "findById", async () => doc);
+  fakeRatingUpdate(t);
   const res = { status() { return this; }, json() {} };
 
   await updatePenginapan(

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Penginapan = require("../models/Penginapan");
 
 //  Create penginapan
@@ -7,6 +8,7 @@ exports.createPenginapan = async (req, res) => {
     delete req.body.pemilik_id;
     delete req.body.rating;
     delete req.body.jumlah_review;
+    delete req.body.reviewers;
     const penginapan = await Penginapan.create({
       ...req.body,
       penyedia: req.user.id,
@@ -43,6 +45,30 @@ exports.getPenginapanById = async (req, res) => {
   }
 };
 
+// Satu rating per akun, dihitung dalam satu update supaya tidak bisa disalip.
+async function addRating(penginapanId, userId, rating, res) {
+  const reviewer = new mongoose.Types.ObjectId(userId);
+  const count = { $ifNull: ["$jumlah_review", 0] };
+  const result = await Penginapan.updateOne({ _id: penginapanId, reviewers: { $ne: reviewer } }, [
+    {
+      $set: {
+        rating: {
+          $divide: [
+            { $add: [{ $multiply: [{ $ifNull: ["$rating", 0] }, count] }, rating] },
+            { $add: [count, 1] },
+          ],
+        },
+        jumlah_review: { $add: [count, 1] },
+        reviewers: { $concatArrays: [{ $ifNull: ["$reviewers", []] }, [reviewer]] },
+      },
+    },
+  ]);
+  if (!result.matchedCount) {
+    return res.status(409).json({ error: "Anda sudah memberi rating" });
+  }
+  res.json(await Penginapan.findById(penginapanId));
+}
+
 //  Update
 exports.updatePenginapan = async (req, res) => {
   try {
@@ -54,6 +80,7 @@ exports.updatePenginapan = async (req, res) => {
     if (penginapan.penyedia.toString() === req.user.id || req.user.role === "admin") {
       delete req.body.penyedia;
       delete req.body.pemilik_id;
+      delete req.body.reviewers;
       if (req.user.role !== "admin") {
         delete req.body.rating;
         delete req.body.jumlah_review;
@@ -67,9 +94,8 @@ exports.updatePenginapan = async (req, res) => {
       if (!Number.isInteger(newRating) || newRating < 1 || newRating > 5) {
         return res.status(400).json({ error: "Rating harus 1 sampai 5" });
       }
-      penginapan.jumlah_review += 1;
-      penginapan.rating =
-        (penginapan.rating * (penginapan.jumlah_review - 1) + newRating) / penginapan.jumlah_review;
+      await addRating(penginapan._id, req.user.id, newRating, res);
+      return;
     }
     else {
       return res.status(403).json({ error: "Akses ditolak" });

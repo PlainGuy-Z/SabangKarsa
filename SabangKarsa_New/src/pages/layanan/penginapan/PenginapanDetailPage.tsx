@@ -49,21 +49,18 @@ export default function PenginapanDetailPage() {
     if (!userRating) return;
 
     try {
-      // Get the token from localStorage or wherever you store it
-      const token = localStorage.getItem('token');
-      
-      await fetch(`${API_URL}/penginapan/${id}`, {
+      const response = await fetch(`${API_URL}/penginapan/${id}`, {
         method: "PUT",
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ add_review: { rating: userRating } })
       });
+      // 409: akun ini sudah pernah memberi rating
+      if (!response.ok && response.status !== 409) throw new Error(`HTTP ${response.status}`);
       localStorage.setItem(localStorageKey, "true"); // supaya hanya sekali
 
       setHasRated(true);
-      alert(t("pd-thanks"));
+      alert(response.status === 409 ? t("pd-rate-done") : t("pd-thanks"));
       
       // refresh data
       const res = await fetch(`${API_URL}/penginapan/${id}`);
