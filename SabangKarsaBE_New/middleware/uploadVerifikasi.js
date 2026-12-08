@@ -6,6 +6,7 @@ const storage = new CloudinaryStorage({
   cloudinary,
   params: {
     folder: "sabangkarsa/verifikasi",
+    type: "authenticated", // tidak bisa dibuka lewat tautan biasa
     allowed_formats: ["jpg", "jpeg", "png", "pdf"], // Menambahkan pdf
     transformation: [{ width: 500, height: 500, crop: "limit" }] // Opsional: resize image
   },

@@ -40,7 +40,7 @@ exports.ajukanVerifikasi = async (req, res) => {
 
     res
       .status(201)
-      .json({ message: "Pengajuan verifikasi berhasil", data: newRequest });
+      .json({ message: "Pengajuan verifikasi berhasil", data: { status: newRequest.status } });
   } catch (err) {
     console.error("Error di ajukanVerifikasi:", err);
     res.status(500).json({ error: "Terjadi kesalahan server" });

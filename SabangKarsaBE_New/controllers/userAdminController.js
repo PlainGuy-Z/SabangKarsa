@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const VerifikasiSeller = require("../models/VerifikasiSeller");
 const { isObjectId } = require("../utils/booking");
+const { DOCUMENT_FIELDS, temporaryDocumentUrl } = require("../utils/documents");
 
 
 exports.updateRoleUserByAdmin = async (req, res) => {
@@ -48,6 +49,24 @@ exports.reviewVerifikasi = async (req, res) => {
   }
 };
 
+// Arahkan admin ke tautan dokumen yang berlaku beberapa menit saja.
+exports.openDocument = async (req, res) => {
+  try {
+    const { id, jenis } = req.params;
+    if (!isObjectId(id) || !DOCUMENT_FIELDS.includes(jenis)) {
+      return res.status(400).json({ error: "Data tidak valid" });
+    }
+    const verifikasi = await VerifikasiSeller.findById(id);
+    const url = verifikasi && temporaryDocumentUrl(verifikasi[jenis]);
+    if (!url) return res.status(404).json({ error: "Dokumen tidak ditemukan" });
+    res.set("Cache-Control", "no-store");
+    res.redirect(url);
+  } catch (err) {
+    console.error("Error di openDocument:", err.message);
+    res.status(500).json({ error: "Terjadi kesalahan server" });
+  }
+};
+
 exports.getAllUsersWithVerifikasi = async (req, res) => {
   try {
     const users = await User.find().select("-password");
@@ -55,6 +74,8 @@ exports.getAllUsersWithVerifikasi = async (req, res) => {
     const verifikasiMap = await VerifikasiSeller.find().lean();
     const verifikasiByUserId = {};
     verifikasiMap.forEach(v => {
+      // Dokumen dibuka satu per satu lewat endpoint khusus.
+      DOCUMENT_FIELDS.forEach(field => delete v[field]);
       verifikasiByUserId[v.user.toString()] = v;
     });
 

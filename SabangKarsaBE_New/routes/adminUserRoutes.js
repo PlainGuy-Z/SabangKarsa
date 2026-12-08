@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const {verifyToken} = require("../middleware/auth");
-const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi } = require("../controllers/userAdminController");
+const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi, openDocument } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
 
 
@@ -68,5 +68,7 @@ router.get("/users", verifyToken, verifyAdmin, getAllUsersWithVerifikasi);
 router.put("/users/:userId/role", verifyToken, verifyAdmin, updateRoleUserByAdmin);
 
 router.put("/verifikasi/:id/status", verifyToken, verifyAdmin, reviewVerifikasi);
+
+router.get("/verifikasi/:id/dokumen/:jenis", verifyToken, verifyAdmin, openDocument);
 
 module.exports = router;

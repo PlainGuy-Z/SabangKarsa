@@ -9,6 +9,9 @@ require("cloudinary").v2.api.ping = async () => ({ status: "ok" });
 
 process.env.JWT_SECRET = "test-secret";
 Object.assign(process.env, {
+  CLOUDINARY_CLOUD_NAME: "test-cloud",
+  CLOUDINARY_API_KEY: "test-key",
+  CLOUDINARY_API_SECRET: "test-secret",
   IPAYMU_VA: "0000001234567890",
   IPAYMU_API_KEY: "SANDBOX-TEST-KEY",
   IPAYMU_NOTIFY_URL: "https://example.test/api/payments/ipaymu/notify",
@@ -37,6 +40,7 @@ async function serve(t, mountPath, router) {
   return async (method, path, { token, body, headers = {}, raw } = {}) => {
     const response = await realFetch(base + path, {
       method,
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -52,7 +56,8 @@ async function serve(t, mountPath, router) {
       json = text;
     }
     const cookie = response.headers.get("set-cookie");
-    return { status: response.status, body: json, ...(cookie ? { cookie } : {}) };
+    const location = response.headers.get("location");
+    return { status: response.status, body: json, ...(cookie ? { cookie } : {}), ...(location ? { location } : {}) };
   };
 }
 
