@@ -1,64 +1,67 @@
 const BookingRental = require("../models/BookingRental");
-const Rental = require('../models/Rental');
-const midtransClient = require("midtrans-client");
+const Rental = require("../models/Rental");
+const ipaymu = require("../utils/ipaymu");
+const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
+const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 
-// Inisialisasi Midtrans Snap
-const snap = new midtransClient.Snap({
-  isProduction: false,
-  serverKey: process.env.MIDTRANS_SERVER_KEY,
-});
 exports.createBooking = async (req, res) => {
   try {
-    const { rental, tanggalMulai, tanggalSelesai, totalHarga } = req.body;
-    const orderId = `ORDER-${Date.now()}-${req.user.id}`;
+    const { rental, tanggalMulai, tanggalSelesai } = req.body;
+    const range = parseDateRange(tanggalMulai, tanggalSelesai);
+    if (!isObjectId(rental) || !range) {
+      return res.status(400).json({ error: "Data pesanan tidak valid" });
+    }
+    if (!ipaymu.isConfigured()) {
+      return res.status(503).json({ error: PAYMENT_UNAVAILABLE });
+    }
 
-    // Step 1: cek apakah rental ini sudah dibooking di tanggal overlap
+    const item = await Rental.findById(rental);
+    if (!item) {
+      return res.status(404).json({ error: "Rental tidak ditemukan" });
+    }
+
+    // Step 1: cek apakah sudah dibooking di tanggal yang overlap
     const existingBookings = await BookingRental.find({
       rental,
-      status_pembayaran: { $in: ["pending", "paid"] },
-      $or: [
-        {
-          tanggalMulai: { $lt: new Date(tanggalSelesai) },
-          tanggalSelesai: { $gt: new Date(tanggalMulai) }
-        }
-      ]
+      tanggalMulai: { $lt: range.end },
+      tanggalSelesai: { $gt: range.start },
+      ...activeBookingFilter(),
     });
-
     if (existingBookings.length > 0) {
       return res.status(400).json({ error: "Rental sudah dibooking di tanggal tersebut" });
     }
 
-    // Step 2: lanjut proses Midtrans
-    const parameter = {
-      transaction_details: {
-        order_id: orderId,
-        gross_amount: totalHarga,
-      },
-      customer_details: {
-        first_name: req.user.name || "User",
-        email: req.user.email || "user@example.com",
-      },
-    };
-
-    const midtransResponse = await snap.createTransaction(parameter);
+    // Step 2: hitung total harga di server
+    const totalHarga = Math.round(item.harga * range.days);
+    if (!(totalHarga > 0)) {
+      return res.status(400).json({ error: "Harga Rental belum tersedia" });
+    }
 
     // Step 3: simpan booking
     const booking = await BookingRental.create({
       user: req.user.id,
       rental,
-      tanggalMulai,
-      tanggalSelesai,
+      tanggalMulai: range.start,
+      tanggalSelesai: range.end,
       totalHarga,
-      payment_id: orderId,
       status_pembayaran: "pending",
     });
 
-    res.status(201).json({
-      booking,
-      payment: midtransResponse,
+    // Step 4: buat halaman pembayaran iPaymu
+    const redirect_url = await startPayment(booking, "RNT", {
+      product: item.name,
+      description: `${range.days} hari`,
+      amount: totalHarga,
+      user: req.user,
     });
+    if (!redirect_url) {
+      return res.status(502).json({ error: PAYMENT_FAILED });
+    }
+
+    res.status(201).json({ booking, payment: { redirect_url } });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error("❌ Error in createBooking:", err);
+    res.status(500).json({ error: "Gagal membuat pesanan" });
   }
 };
 
