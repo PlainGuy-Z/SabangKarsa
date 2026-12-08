@@ -39,7 +39,7 @@ export function FlaggedPayments() {
   };
 
   const kinds = { penginapan: t("ad-flag-stay"), rental: t("ad-flag-rental"), tourGuide: t("ad-flag-guide") };
-  const headings = [t("ad-flag-order"), t("ad-flag-buyer"), t("ad-flag-amount"), t("ad-flag-reason"), ""];
+  const headings = [t("ad-flag-order"), t("ad-flag-buyer"), t("ad-flag-amount"), t("ad-flag-reason")];
 
   return (
     <section className="bg-admin-card rounded-lg border border-admin overflow-hidden">
@@ -62,8 +62,8 @@ export function FlaggedPayments() {
           <table className="w-full text-sm">
             <thead className="bg-muted/30">
               <tr>
-                {headings.map((heading, index) => (
-                  <th key={index} className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                {headings.map((heading) => (
+                  <th key={heading} className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {heading}
                   </th>
                 ))}
@@ -87,8 +87,8 @@ export function FlaggedPayments() {
                     <div>{rupiah(row.total)}</div>
                     <div className="text-muted-foreground">{row.status}</div>
                   </td>
-                  <td className="px-4 py-4 max-w-sm">{row.reason}</td>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-4 min-w-48 max-w-sm">
+                    <p className="mb-2">{row.reason}</p>
                     <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => close(row)}>
                       {t("ad-flag-done")}
                     </Button>
