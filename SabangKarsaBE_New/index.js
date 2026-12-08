@@ -32,15 +32,10 @@ const adminUserRoutes = require('./routes/adminUserRoutes');
 const helmet = require('helmet');
 app.use(helmet());
 
+const { isAllowedOrigin } = require('./middleware/security');
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin || (process.env.NODE_ENV !== 'production')) return callback(null, true);
-    const allowedOrigins = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()) : ['http://localhost:5173', 'https://sabangkarsa.com'];
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(null, false);
-    }
+    callback(null, !origin || isAllowedOrigin(origin));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
