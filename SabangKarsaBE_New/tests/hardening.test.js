@@ -246,3 +246,43 @@ test("pengajuan penjual yang tidak lengkap dijawab 400, bukan 500", async (t) =>
   assert.equal(withoutName.code, 400);
   assert.match(withoutName.body.error, /nama_rekening/);
 });
+
+test("login Google menolak balasan yang tidak dimulai dari peramban ini", async (t) => {
+  const passport = require("passport");
+  const GoogleStrategy = require("passport-google-oauth20").Strategy;
+  passport.use(new GoogleStrategy({ clientID: "uji", clientSecret: "uji", callbackURL: "/cb" }, () => {}));
+  const exchanged = t.mock.method(GoogleStrategy.prototype, "authenticate", function (req, options) {
+    if (req.query.code) return this.error(new Error("tidak boleh sampai menukar kode"));
+    this.redirect(`https://accounts.google.test/auth?state=${options.state}`);
+  });
+  const call = await serve(t, "/auth", require("../routes/authRoutes"));
+
+  const start = await call("GET", "/google");
+  assert.equal(start.status, 302);
+  const state = new URL(start.location).searchParams.get("state");
+  assert.match(state, /^[0-9a-f]{48}$/);
+  assert.match(start.cookie, new RegExp(`oauth_state=${state}`));
+  assert.match(start.cookie, /HttpOnly/);
+
+  const calls = exchanged.mock.callCount();
+  for (const [query, cookie] of [
+    ["code=x", `oauth_state=${state}`],
+    [`code=x&state=${state}`, ""],
+    ["code=x&state=lain", `oauth_state=${state}`],
+  ]) {
+    const res = await call("GET", `/google/callback?${query}`, { headers: { Cookie: cookie } });
+    assert.equal(res.status, 302, query);
+    assert.equal(res.location, "/", query);
+  }
+  assert.equal(exchanged.mock.callCount(), calls);
+});
+
+test("kode yang cocok diteruskan ke Google", async () => {
+  const { requireState } = require("../utils/oauth-state");
+  let passed = false;
+  const res = { clearCookie() {}, redirect() {} };
+
+  requireState({ cookies: { oauth_state: "abc" }, query: { state: "abc" } }, res, () => (passed = true));
+
+  assert.equal(passed, true);
+});

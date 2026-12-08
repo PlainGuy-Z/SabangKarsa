@@ -13,6 +13,7 @@ const { verifyToken } = require("../middleware/auth");
 const { loginLimiters, registerLimiter, phoneCheckLimiter } = require("../middleware/security");
 const { showConfirmation, confirmEmail } = require("../utils/email-verification");
 const { sendError } = require("../utils/errors");
+const { startGoogle, requireState } = require("../utils/oauth-state");
 
 const router = express.Router();
 
@@ -24,12 +25,10 @@ router.get("/verify-email", showConfirmation);
 router.post("/verify-email", express.urlencoded({ extended: false }), confirmEmail);
 
 // Google login
-router.get(
-  "/google",
-  passport.authenticate("google", { scope: ["profile", "email"] })
-);
+router.get("/google", startGoogle);
 router.get(
   "/google/callback",
+  requireState,
   passport.authenticate("google", { session: false, failureRedirect: "/" }),
   (req, res) => {
     const jwt = require("jsonwebtoken");
