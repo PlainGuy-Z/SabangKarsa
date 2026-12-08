@@ -1,3 +1,5 @@
+const rateLimit = require("express-rate-limit");
+
 // Origin yang boleh memanggil API lintas domain.
 const PRODUCTION_ORIGINS = ["https://sabangkarsa.com", "https://www.sabangkarsa.com"];
 const normalize = (origin) => String(origin).trim().replace(/\/+$/, "");
@@ -14,4 +16,27 @@ function isAllowedOrigin(origin) {
   return Boolean(origin) && allowed.includes(normalize(origin));
 }
 
-module.exports = { isAllowedOrigin };
+const { ipKeyGenerator } = rateLimit;
+const emailOf = (req) => (typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "");
+
+const attemptLimiter = (limit, keyGenerator, options = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    keyGenerator,
+    skipSuccessfulRequests: true,
+    message: { error: "Terlalu banyak percobaan, coba lagi dalam 15 menit" },
+    ...options,
+  });
+
+// Di belakang proxy banyak orang bisa terlihat satu IP, jadi batas utama per akun.
+const loginLimiters = [
+  attemptLimiter(10, (req) => `${ipKeyGenerator(req.ip)}|${emailOf(req)}`),
+  attemptLimiter(30, (req) => emailOf(req) || ipKeyGenerator(req.ip)), // dari IP mana pun
+  attemptLimiter(100, (req) => ipKeyGenerator(req.ip)), // menebak banyak akun
+];
+
+// Pendaftaran yang berhasil ikut dihitung, supaya akun tidak dibuat massal.
+const registerLimiter = attemptLimiter(50, (req) => ipKeyGenerator(req.ip), { skipSuccessfulRequests: false });
+
+module.exports = { isAllowedOrigin, loginLimiters, registerLimiter };

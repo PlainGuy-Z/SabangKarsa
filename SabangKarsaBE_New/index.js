@@ -20,7 +20,8 @@ const tokenRoutes = require("./routes/tokenRoutes");
 const paymentRoutes = require("./routes/paymentRoutes"); // NEW: Payment routes
 const chatbotRoutes = require("./routes/chatbotRoutes");
 const app = express();
-app.set("trust proxy", 1);
+// Jumlah proxy di depan server. Periksa lewat GET /api/admin/ip sebagai admin.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 1);
 const passport = require("passport");
 require("./config/passport"); 
 const utilsRoutes = require('./routes/utilsRoutes');
@@ -62,19 +63,7 @@ const globalLimiter = rateLimit({
   message: { error: 'Terlalu banyak request, coba lagi nanti' }
 });
 
-// Rate limiter khusus auth: 10 percobaan per 15 menit
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  skipSuccessfulRequests: true,
-  message: { error: 'Terlalu banyak percobaan login, coba lagi dalam 15 menit' }
-});
-
 app.use('/api/', globalLimiter);
-app.use('/api/auth/login', authLimiter);
-app.use('/auth/login', authLimiter);
-app.use('/api/auth/register', authLimiter);
-app.use('/auth/register', authLimiter);
 
 const requireDatabase = (req, res, next) => {
   if (mongoose.connection.readyState !== 1) {

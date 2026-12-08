@@ -10,11 +10,12 @@ const {
   checkPhoneNumber,
 } = require("../controllers/authController");
 const { verifyToken } = require("../middleware/auth");
+const { loginLimiters, registerLimiter } = require("../middleware/security");
 
 const router = express.Router();
 
-router.post("/register", register);
-router.post("/login", login);
+router.post("/register", registerLimiter, register);
+router.post("/login", ...loginLimiters, login);
 router.post("/logout", logout);
 
 // Google login

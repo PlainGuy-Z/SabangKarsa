@@ -71,4 +71,9 @@ router.put("/verifikasi/:id/status", verifyToken, verifyAdmin, reviewVerifikasi)
 
 router.get("/verifikasi/:id/dokumen/:jenis", verifyToken, verifyAdmin, openDocument);
 
+// Untuk mengatur TRUST_PROXY_HOPS: "ip" seharusnya alamat Anda sendiri.
+router.get("/ip", verifyToken, verifyAdmin, (req, res) => {
+  res.json({ ip: req.ip, forwardedFor: req.headers["x-forwarded-for"] || null });
+});
+
 module.exports = router;
