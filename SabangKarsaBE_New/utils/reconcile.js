@@ -37,7 +37,7 @@ async function reconcilePayments() {
       page,
     });
 
-    for (const item of history.Results || []) {
+    for (const item of history.Transaction || []) {
       if (!PAID.includes(Number(item.Status))) continue;
       const reference = item.ReferenceId ? String(item.ReferenceId).toLowerCase() : null;
       if (reference && !unpaid.has(reference)) continue;
@@ -53,7 +53,7 @@ async function reconcilePayments() {
       }
     }
 
-    if (page >= Number(history.Total_Page || 1)) break;
+    if (page >= Number(history.Pagination?.total_pages || 1)) break;
   }
 }
 

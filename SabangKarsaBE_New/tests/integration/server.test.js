@@ -72,7 +72,7 @@ const ipaymuServer = http.createServer(async (req, res) => {
     return payment ? reply(view(payment)) : res.writeHead(404).end(JSON.stringify({ Status: 404 }));
   }
   if (req.url.endsWith("/history")) {
-    return reply({ Total_Page: 1, Results: ipaymu.payments.map(view) });
+    return reply({ Transaction: ipaymu.payments.map(view), Pagination: { total_pages: 1 } });
   }
   res.writeHead(404).end("{}");
 });

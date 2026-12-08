@@ -25,11 +25,17 @@ function fakeUnpaid(t, penginapan = [], rental = [], tourGuide = []) {
 
 const booking = { _id: ID, total_harga: 500000, payment_id: "SESSION-1", status_pembayaran: "pending" };
 
+// Bentuk jawaban riwayat iPaymu yang asli (dilihat di sandbox).
+const historyData = (transactions, totalPages = 1) => ({
+  Transaction: transactions,
+  Pagination: { total: transactions.length, per_page: 20, current_page: 1, total_pages: totalPages },
+});
+
 // iPaymu tiruan: riwayat transaksi dan cek satu transaksi.
 function fakeHistory(t, results, transaction = {}) {
   return fakeIpaymu(t, (url) => ({
     payload: url.endsWith("/history")
-      ? { Status: 200, Data: { Total_Page: 1, Results: results } }
+      ? { Status: 200, Data: historyData(results) }
       : {
           Status: 200,
           Data: { ReferenceId: `PNG-${ID}`, SessionId: "SESSION-1", Amount: 500000, Status: 1, ...transaction },
@@ -52,6 +58,17 @@ test("pesanan yang notifikasinya hilang dilunasi dari riwayat iPaymu", async (t)
       update: { status_pembayaran: "paid" },
     },
   ]);
+});
+
+test("transaksi escrow yang sudah dibayar (status 7) melunasi pesanan", async (t) => {
+  const updates = fakeUnpaid(t, [booking]);
+  // Biaya escrow ditambahkan ke pembeli, jadi Amount lebih besar dari tagihan.
+  const escrow = { Status: 7, SubTotal: 500000, Amount: 509000, Fee: 12500, PaidStatus: "paid" };
+  fakeHistory(t, [{ TransactionId: 4719, ReferenceId: `PNG-${ID}`, ...escrow }], escrow);
+
+  await reconcilePayments();
+
+  assert.deepEqual(updates.map((u) => u.update), [{ status_pembayaran: "paid" }]);
 });
 
 test("riwayat tanpa referensi dicocokkan lewat ID sesi", async (t) => {
@@ -102,11 +119,11 @@ test("satu transaksi yang gagal dicek tidak menghentikan yang lain", async (t) =
   let checks = 0;
   fakeIpaymu(t, (url) => {
     if (url.endsWith("/history")) {
-      const Results = [
+      const results = [
         { TransactionId: 1, ReferenceId: `PNG-${ID}`, Status: 1 },
         { TransactionId: 2, ReferenceId: `PNG-${OTHER}`, Status: 1 },
       ];
-      return { payload: { Status: 200, Data: { Total_Page: 1, Results } } };
+      return { payload: { Status: 200, Data: historyData(results) } };
     }
     // Cek pertama gagal, cek kedua berhasil.
     checks += 1;
@@ -122,7 +139,7 @@ test("satu transaksi yang gagal dicek tidak menghentikan yang lain", async (t) =
 
 test("semua halaman riwayat dibaca, bukan hanya 10", async (t) => {
   fakeUnpaid(t, [booking]);
-  const sent = fakeIpaymu(t, () => ({ payload: { Status: 200, Data: { Total_Page: 18, Results: [] } } }));
+  const sent = fakeIpaymu(t, () => ({ payload: { Status: 200, Data: historyData([], 18) } }));
 
   await reconcilePayments();
 
@@ -168,7 +185,7 @@ test("alamat cek ulang menjawab tanpa membocorkan apa pun dan tanpa menunggu iPa
   assert.equal(res.status, 200);
   assert.deepEqual(res.body, { status: "OK" });
   assert.equal(asked, 1);
-  release({ ok: true, status: 200, json: async () => ({ Status: 200, Data: { Total_Page: 1, Results: [] } }) });
+  release({ ok: true, status: 200, json: async () => ({ Status: 200, Data: historyData([]) }) });
   await new Promise((resolve) => setImmediate(resolve));
 });
 

@@ -230,7 +230,7 @@ async function paymentApi(t, transactions) {
   fakeIpaymu(t, (url) => {
     if (url.endsWith("/history")) {
       const Results = Object.entries(transactions).map(([id, tx]) => ({ TransactionId: Number(id), ...tx }));
-      return { payload: { Status: 200, Data: { Total_Page: 1, Results } } };
+      return { payload: { Status: 200, Data: { Transaction: Results, Pagination: { total_pages: 1 } } } };
     }
     return { payload: { Status: 200, Data: { Fee: 5000, ...transactions["1"], ...transactions["2"] } } };
   });
