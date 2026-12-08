@@ -125,6 +125,40 @@ test("satu akun yang menembak 8 pesanan sekaligus tetap mentok di 3", { skip }, 
   assert.equal(await BookingRental.countDocuments({ user }), 3);
 });
 
+test("memesan ulang setiap kali kedaluwarsa mentok setelah enam kali", { skip }, async (t) => {
+  fakePayments(t);
+  const items = await Promise.all(Array.from({ length: 7 }, rental));
+  const book = await rentalApi(t);
+  const user = newId();
+  const lewatBatas = () =>
+    BookingRental.collection.updateMany({}, { $set: { createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000) } });
+
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal((await book(user, items[i])).status, 201, `pesanan ke-${i + 1}`);
+    await lewatBatas();
+  }
+  const ketujuh = await book(user, items[6]);
+
+  assert.equal(ketujuh.status, 429);
+  assert.match(ketujuh.body.error, /tidak dibayar/);
+  assert.equal((await book(newId(), items[6])).status, 201, "akun lain tidak ikut terhalang");
+});
+
+test("batas per IP: akun-akun baru dari satu jaringan mentok bersama", { skip }, async (t) => {
+  process.env.MAX_PENDING_PER_IP = "2";
+  t.after(() => delete process.env.MAX_PENDING_PER_IP);
+  fakePayments(t);
+  const items = await Promise.all(Array.from({ length: 5 }, rental));
+  const book = await rentalApi(t);
+
+  const results = await Promise.all(items.map((item) => book(newId(), item)));
+
+  assert.equal(tally(results)[201], 2, JSON.stringify(tally(results)));
+  assert.equal(await BookingRental.countDocuments({ ip_tag: { $exists: true } }), 2);
+  assert.equal((await BookingRental.findOne()).ip_tag, undefined, "tidak ikut dibaca");
+  assert.equal(await Lock.countDocuments(), 0);
+});
+
 test("pesanan yang lewat batas bayar melepas tanggalnya", { skip }, async (t) => {
   fakePayments(t);
   const item = await rental();

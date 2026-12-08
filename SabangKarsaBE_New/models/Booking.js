@@ -14,6 +14,7 @@ const bookingSchema = new mongoose.Schema({
   },
   payment_id: String,
   perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
+  ip_tag: { type: String, select: false }, // hanya diisi bila batas per IP dinyalakan
 }, { timestamps: true });
 
 module.exports = mongoose.model("Booking", bookingSchema);

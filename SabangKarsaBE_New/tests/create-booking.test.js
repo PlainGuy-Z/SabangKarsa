@@ -110,6 +110,18 @@ for (const kind of KINDS) {
       assert.deepEqual(log.saved, ["SESSION-1"]);
     });
 
+    test("mencatat penanda IP bila batas per IP dinyalakan", async (t) => {
+      process.env.MAX_PENDING_PER_IP = "5";
+      t.after(() => delete process.env.MAX_PENDING_PER_IP);
+      const log = fakeDatabase(t, kind);
+      fakeIpaymu(t, paymentPage);
+
+      // Akun lain, agar tidak ikut memakan jatah pembatas permintaan tes lain.
+      await send(t, kind.body, tokenFor({ id: "65f0000000000000000000cc" }));
+
+      assert.match(log.created[0].ip_tag, /^[0-9a-f]{32}$/);
+    });
+
     test("hanya pesanan lunas atau pending yang masih berlaku yang menahan tanggal", async (t) => {
       const log = fakeDatabase(t, kind);
       fakeIpaymu(t, paymentPage);

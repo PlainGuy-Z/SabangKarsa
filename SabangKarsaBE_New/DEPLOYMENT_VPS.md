@@ -197,7 +197,8 @@ ufw status
 ### 12. Setelah deploy
 1. Isi `SMTP_*` di `.env` agar verifikasi email aktif
 2. Masuk sebagai admin, buka `/api/admin/ip`. Bila `ip` bukan alamat Anda, naikkan `TRUST_PROXY_HOPS`
-3. Tutup dokumen verifikasi lama yang masih publik (cek dulu, lalu jalankan):
+3. Setiap akun dibatasi 3 pesanan belum dibayar dan 6 pesanan terbengkalai per 24 jam. Untuk menahan orang yang memakai banyak akun, isi `MAX_PENDING_PER_IP` (misalnya `6`), hanya bila langkah 2 sudah benar
+4. Tutup dokumen verifikasi lama yang masih publik (cek dulu, lalu jalankan):
 ```bash
 node scripts/secure-verification-docs.js
 node scripts/secure-verification-docs.js --apply

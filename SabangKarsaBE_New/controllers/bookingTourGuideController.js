@@ -32,7 +32,7 @@ exports.createBooking = async (req, res) => {
     }
 
     // Step 2-3: cek tanggal lalu simpan, terkunci agar tidak bisa disalip
-    const booking = await reserve({ userId: req.user.id, itemId: tourGuide }, async () => {
+    const booking = await reserve({ userId: req.user.id, itemId: tourGuide, ip: req.ip }, async (hold) => {
       const existingBookings = await Booking.find({
         tourGuide,
         tanggalMulai: { $lt: range.end },
@@ -44,6 +44,7 @@ exports.createBooking = async (req, res) => {
       }
 
       return Booking.create({
+        ...hold,
         user: req.user.id,
         tourGuide,
         tanggalMulai: range.start,

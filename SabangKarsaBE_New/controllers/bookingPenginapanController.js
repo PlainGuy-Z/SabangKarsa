@@ -38,7 +38,7 @@ exports.createBooking = async (req, res) => {
     }
 
     // Step 2-3: Cek kamar lalu simpan, terkunci agar tidak bisa disalip
-    const booking = await reserve({ userId: req.user.id, itemId: penginapan }, async () => {
+    const booking = await reserve({ userId: req.user.id, itemId: penginapan, ip: req.ip }, async (hold) => {
       const overlappingBookings = await Booking.find({
         penginapan,
         check_in_date: { $lt: range.end },
@@ -52,6 +52,7 @@ exports.createBooking = async (req, res) => {
       }
 
       return Booking.create({
+        ...hold,
         user: req.user.id,
         penginapan,
         check_in_date: range.start,
