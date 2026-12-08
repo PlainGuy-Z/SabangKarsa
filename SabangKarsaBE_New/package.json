@@ -22,15 +22,13 @@
     "google-auth-library": "^10.1.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "midtrans-client": "^1.4.3",
     "mongoose": "^7.6.1",
     "multer": "^1.4.5-lts.1",
     "multer-storage-cloudinary": "^4.0.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "swagger-jsdoc": "^6.2.8",
-    "swagger-ui-express": "^5.0.1",
-    "xendit-node": "^7.0.0"
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.0.3"
