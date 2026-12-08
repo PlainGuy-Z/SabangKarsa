@@ -4,7 +4,6 @@ const {
   getMyBookings,
   getBookingById,
   updatePaymentStatus,
-  handleMidtransCallback,
   deleteBooking,
   getBookingsForSeller,
 } = require("../controllers/bookingPenginapanController");
@@ -110,29 +109,6 @@ router.get("/", verifyToken, getMyBookings);
  *                 $ref: '#/components/schemas/BookingPenginapan'
  */
 router.get("/seller", verifyToken, getBookingsForSeller);
-
-/**
- * @swagger
- * /api/booking/penginapan/midtrans/callback:
- *   post:
- *     summary: Endpoint callback Midtrans (tidak perlu token)
- *     tags: [BookingPenginapan]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               order_id:
- *                 type: string
- *               transaction_status:
- *                 type: string
- *     responses:
- *       200:
- *         description: Callback processed
- */
-router.post("/midtrans/callback", handleMidtransCallback);
 
 /**
  * @swagger

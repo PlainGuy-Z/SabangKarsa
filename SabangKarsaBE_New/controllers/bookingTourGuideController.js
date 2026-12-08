@@ -104,38 +104,6 @@ exports.updateBookingStatus = async (req, res) => {
   }
 };
 
-// Callback Midtrans
-exports.handleMidtransCallback = async (req, res) => {
-  try {
-    const { order_id, transaction_status, status_code, gross_amount, signature_key } = req.body;
-
-    const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (serverKey && signature_key) {
-      const crypto = require('crypto');
-      const hash = crypto.createHash('sha512')
-        .update(order_id + status_code + gross_amount + serverKey)
-        .digest('hex');
-      if (hash !== signature_key) {
-        return res.status(403).json({ error: 'Invalid signature' });
-      }
-    }
-
-    const booking = await Booking.findOne({ payment_id: order_id });
-    if (!booking) return res.status(404).json({ error: "Booking tidak ditemukan" });
-
-    if (transaction_status === "capture" || transaction_status === "settlement") {
-      booking.status_pembayaran = "paid";
-    } else if (transaction_status === "cancel" || transaction_status === "deny" || transaction_status === "expire") {
-      booking.status_pembayaran = "failed";
-    }
-    await booking.save();
-    res.status(200).json({ message: "Callback processed" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-
 exports.getBookingsForSeller = async (req, res) => {
   try {
     // Cari semua rental milik seller ini

@@ -4,7 +4,6 @@ const {
   getUserBookings,
   getAllBookings,
   updateBookingStatus,
-  handleMidtransCallback,
   getBookingsForSeller,
 } = require("../controllers/bookingRentalController");
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
@@ -150,28 +149,5 @@ router.get("/", verifyToken, verifyAdmin, getAllBookings);
  *               $ref: '#/components/schemas/BookingRental'
  */
 router.put("/:id/payment-status", verifyToken, verifyAdmin, updateBookingStatus);
-
-/**
- * @swagger
- * /api/booking/rental/midtrans/callback:
- *   post:
- *     summary: Callback Midtrans untuk update status otomatis
- *     tags: [BookingRental]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               order_id:
- *                 type: string
- *               transaction_status:
- *                 type: string
- *     responses:
- *       200:
- *         description: Callback processed
- */
-router.post("/midtrans/callback", handleMidtransCallback);
 
 module.exports = router;

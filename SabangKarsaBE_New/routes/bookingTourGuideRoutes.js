@@ -4,7 +4,6 @@ const {
   getUserBookings,
   getAllBookings,
   updateBookingStatus,
-  handleMidtransCallback,
   getBookingsForSeller,
 } = require("../controllers/bookingTourGuideController");
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
@@ -148,29 +147,6 @@ router.get("/", verifyToken, verifyAdmin, getAllBookings);
  *         description: Error
  */
 router.patch("/:id/status", verifyToken, verifyAdmin, updateBookingStatus);
-
-/**
- * @swagger
- * /api/booking/tour-guide/midtrans/callback:
- *   post:
- *     summary: Endpoint callback Midtrans (tidak perlu token)
- *     tags: [BookingTourGuide]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               order_id:
- *                 type: string
- *               transaction_status:
- *                 type: string
- *     responses:
- *       200:
- *         description: Callback processed
- */
-router.post("/midtrans/callback", handleMidtransCallback);
 
 /**
  * @swagger

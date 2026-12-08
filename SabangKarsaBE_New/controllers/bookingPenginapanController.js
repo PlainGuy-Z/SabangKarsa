@@ -123,12 +123,6 @@ exports.updatePaymentStatus = async (req, res) => {
   }
 };
 
-// NOTE: Booking penginapan menggunakan Xendit, bukan Midtrans.
-// Webhook Xendit di-handle oleh paymentController.handleWebhook
-// Handler ini dipertahankan untuk backward compatibility tapi tidak aktif.
-exports.handleMidtransCallback = async (req, res) => {
-  res.status(200).json({ message: "This endpoint is deprecated. Penginapan uses Xendit webhook." });
-};
 exports.deleteBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
