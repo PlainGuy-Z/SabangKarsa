@@ -16,9 +16,6 @@ import { API_URL } from '@/lib/api';
 
 type Verifikasi = {
   _id: string;
-  npwp: string;
-  ktp: string;
-  dokumenBisnis: string;
   status: 'pending' | 'approved' | 'rejected';
   catatan?: string;
 };
@@ -401,7 +398,7 @@ export default function AdminDashboard() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/${selectedVerifikasi.ktp}`, '_blank')}
+                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/ktp`, '_blank')}
                       >
                         <Eye className="w-4 h-4 mr-1" />
                         {t("ad-see-button")}
@@ -416,7 +413,7 @@ export default function AdminDashboard() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/${selectedVerifikasi.npwp}`, '_blank')}
+                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/npwp`, '_blank')}
                       >
                         <Eye className="w-4 h-4 mr-1" />
                         {t("ad-see-button")}
@@ -431,7 +428,7 @@ export default function AdminDashboard() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/${selectedVerifikasi.dokumenBisnis}`, '_blank')}
+                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/dokumenBisnis`, '_blank')}
                       >
                         <Eye className="w-4 h-4 mr-1" />
                         {t("ad-see-button")}
