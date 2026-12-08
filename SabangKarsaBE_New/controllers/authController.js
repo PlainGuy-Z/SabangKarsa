@@ -1,10 +1,16 @@
   const User = require("../models/User");
   const bcrypt = require("bcryptjs");
   const jwt = require("jsonwebtoken");
+
+  // Mencegah operator database (mis. {"$ne": null}) masuk sebagai nilai pencarian.
+  const isText = (value) => typeof value === "string" && value.length > 0;
+  const isOptionalText = (value) => value === undefined || value === null || typeof value === "string";
+
   exports.register = async (req, res) => {
     const { name, email, password, role, no_hp, alamat } = req.body;
     try {
-      if (!name || !email || !password || !role) {
+      if (!isText(name) || !isText(email) || !isText(password) || !isText(role) ||
+          !isOptionalText(no_hp) || !isOptionalText(alamat)) {
         return res.status(400).json({ error: "Semua field wajib harus diisi (name, email, password, role)" });
       }
       if (password.length < 8) {
@@ -35,7 +41,7 @@
       res.cookie('token', token, {
         httpOnly: true,
         secure: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000
       });
 
@@ -58,11 +64,13 @@
   exports.login = async (req, res) => {
     const { email, password } = req.body;
     try {
+      if (!isText(email) || !isText(password)) {
+        return res.status(400).json({ error: "Email dan password wajib diisi" });
+      }
       const user = await User.findOne({ email });
-      if (!user) return res.status(404).json({ error: "User tidak ditemukan" });
-
-      const match = await bcrypt.compare(password, user.password);
-      if (!match) return res.status(400).json({ error: "Password salah" });
+      // Pesan yang sama untuk email tak dikenal dan password salah.
+      const match = user && (await bcrypt.compare(password, user.password));
+      if (!match) return res.status(400).json({ error: "Email atau password salah" });
 
       const token = jwt.sign(
         { id: user._id, role: user.role, email: user.email, name: user.name },
@@ -73,7 +81,7 @@
       res.cookie('token', token, {
         httpOnly: true,
         secure: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000
       });
 
@@ -87,7 +95,7 @@
     res.clearCookie('token', {
       httpOnly: true,
       secure: true,
-      sameSite: 'none'
+      sameSite: 'lax'
     });
     res.status(200).json({ message: "Logout berhasil" });
   };
@@ -123,6 +131,9 @@
   exports.checkPhoneNumber = async (req, res) => {
     const { no_hp } = req.body;
     try {
+      if (!isText(no_hp)) {
+        return res.status(400).json({ error: "Nomor HP wajib diisi" });
+      }
       const existing = await User.findOne({ no_hp });
       if (existing) {
         return res.status(200).json({ used: true });

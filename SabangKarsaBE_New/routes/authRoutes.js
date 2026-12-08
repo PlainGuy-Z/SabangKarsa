@@ -35,7 +35,7 @@ router.get(
     res.cookie('token', token, {
       httpOnly: true,
       secure: true,
-      sameSite: 'none',
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000
     });
     res.redirect(`${process.env.FRONTEND_URL || 'https://sabangkarsa.com'}/auth/success`);
