@@ -6,10 +6,11 @@ const mongoose = require('mongoose');        // pakai koneksi mongoose utama
 // Ping Cloudinary
 router.get('/ping-cloudinary', async (req, res) => {
   try {
-    const result = await cloudinary.api.ping();
-    res.json({ ok: true, result });
+    await cloudinary.api.ping();
+    res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ ok: false, message: err.message });
+    console.error("Ping Cloudinary gagal:", err.message);
+    res.status(500).json({ ok: false });
   }
 });
 
@@ -22,7 +23,8 @@ router.get('/ping-mongodb', async (req, res) => {
       res.status(500).json({ ok: false, message: 'MongoDB not connected' });
     }
   } catch (err) {
-    res.status(500).json({ ok: false, message: err.message });
+    console.error("Ping MongoDB gagal:", err.message);
+    res.status(500).json({ ok: false });
   }
 });
 
