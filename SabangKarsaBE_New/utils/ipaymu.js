@@ -60,6 +60,17 @@ async function createPayment({ referenceId, product, description, amount, buyerN
 
 const checkTransaction = (transactionId) => request("/transaction", { transactionId: String(transactionId) });
 
+const transactionHistory = ({ startdate, enddate, page }) =>
+  request("/history", {
+    date: "created_at",
+    startdate,
+    enddate,
+    page: String(page),
+    limit: "20",
+    orderBy: "id",
+    order: "DESC",
+  });
+
 function normalizeCallbackValue(key, value) {
   if (INTEGER_FIELDS.includes(key)) return parseInt(value, 10);
   if (key === "is_escrow") return value === true || value === 1 || value === "1" || value === "true";
@@ -82,4 +93,4 @@ function verifyCallbackSignature(body, signature) {
   return crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(signature, "hex"));
 }
 
-module.exports = { isConfigured, createPayment, checkTransaction, verifyCallbackSignature };
+module.exports = { isConfigured, createPayment, checkTransaction, transactionHistory, verifyCallbackSignature };

@@ -160,6 +160,8 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
 });
 
+const { startReconciler } = require("./utils/reconcile");
+
 const connectMongo = async () => {
   try {
     const dns = require('dns');
@@ -167,6 +169,7 @@ const connectMongo = async () => {
     
     await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
+    startReconciler();
   } catch (err) {
     console.error("MongoDB connection error:", err);
     const retry = setTimeout(connectMongo, 15000);
