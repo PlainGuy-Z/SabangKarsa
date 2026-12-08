@@ -168,8 +168,32 @@ test("rating di luar 1 sampai 5 ditolak", async (t) => {
   assert.equal(doc.rating, 4);
 });
 
-const fakeRatingUpdate = (t, matchedCount = 1) =>
-  t.mock.method(Penginapan, "updateOne", async () => ({ matchedCount }));
+// Pemberi rating dianggap punya pesanan lunas, kecuali tesnya mengatakan lain.
+const fakeStay = (t, stayed = true) =>
+  t.mock.method(require("../models/Booking"), "exists", async () => (stayed ? { _id: "1" } : null));
+
+const fakeRatingUpdate = (t, matchedCount = 1) => {
+  fakeStay(t);
+  return t.mock.method(Penginapan, "updateOne", async () => ({ matchedCount }));
+};
+
+test("hanya tamu yang sudah membayar dan sudah check-in bisa memberi rating", async (t) => {
+  t.mock.method(Penginapan, "findById", async () => ({ ...penginapanDoc(), _id: ID }));
+  const update = t.mock.method(Penginapan, "updateOne", async () => ({ matchedCount: 1 }));
+  const stay = fakeStay(t, false);
+  const call = await serve(t, "/penginapan", require("../routes/penginapanRoutes"));
+  const before = Date.now();
+
+  const res = await call("PUT", `/${ID}`, { token: tokenFor(), body: { add_review: { rating: 5 } } });
+
+  assert.equal(res.status, 403);
+  assert.equal(update.mock.callCount(), 0);
+  const [filter] = stay.mock.calls[0].arguments;
+  assert.equal(filter.user, USER.id);
+  assert.equal(String(filter.penginapan), ID);
+  assert.equal(filter.status_pembayaran, "paid");
+  assert.ok(filter.check_in_date.$lte.getTime() >= before && filter.check_in_date.$lte.getTime() <= Date.now());
+});
 
 test("rating sah dicatat sekali per akun lewat satu update", async (t) => {
   const doc = penginapanDoc();

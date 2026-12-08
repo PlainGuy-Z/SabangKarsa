@@ -56,6 +56,11 @@ export default function PenginapanDetailPage() {
         credentials: "include",
         body: JSON.stringify({ add_review: { rating: userRating } })
       });
+      // 403: belum menginap, jadi boleh mencoba lagi nanti
+      if (response.status === 403) {
+        alert(t("pd-rate-stay"));
+        return;
+      }
       // 409: akun ini sudah pernah memberi rating
       if (!response.ok && response.status !== 409) throw new Error(`HTTP ${response.status}`);
       localStorage.setItem(localStorageKey, "true"); // supaya hanya sekali

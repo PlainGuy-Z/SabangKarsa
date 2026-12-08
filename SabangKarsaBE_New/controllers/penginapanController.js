@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Penginapan = require("../models/Penginapan");
+const Booking = require("../models/Booking");
 
 //  Create penginapan
 exports.createPenginapan = async (req, res) => {
@@ -93,6 +94,15 @@ exports.updatePenginapan = async (req, res) => {
       const newRating = req.body.add_review.rating;
       if (!Number.isInteger(newRating) || newRating < 1 || newRating > 5) {
         return res.status(400).json({ error: "Rating harus 1 sampai 5" });
+      }
+      const stayed = await Booking.exists({
+        user: req.user.id,
+        penginapan: penginapan._id,
+        status_pembayaran: "paid",
+        check_in_date: { $lte: new Date() },
+      });
+      if (!stayed) {
+        return res.status(403).json({ error: "Rating hanya bisa diberikan setelah Anda menginap" });
       }
       await addRating(penginapan._id, req.user.id, newRating, res);
       return;
