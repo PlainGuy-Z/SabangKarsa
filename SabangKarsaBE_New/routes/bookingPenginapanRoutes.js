@@ -15,14 +15,14 @@ const router = express.Router();
  * @swagger
  * tags:
  *   name: BookingPenginapan
- *   description: API untuk booking penginapan (dengan Midtrans)
+ *   description: API untuk booking penginapan (dengan iPaymu)
  */
 
 /**
  * @swagger
  * /api/booking/penginapan:
  *   post:
- *     summary: Buat booking penginapan + generate payment Midtrans
+ *     summary: Buat booking penginapan + generate payment iPaymu
  *     tags: [BookingPenginapan]
  *     security:
  *       - bearerAuth: []
@@ -50,7 +50,7 @@ const router = express.Router();
  *                 type: number
  *     responses:
  *       201:
- *         description: Booking berhasil + data payment Midtrans
+ *         description: Booking berhasil + data payment iPaymu
  *         content:
  *           application/json:
  *             schema:

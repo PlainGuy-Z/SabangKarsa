@@ -21,7 +21,7 @@ const router = express.Router();
  * @swagger
  * /api/booking/rental:
  *   post:
- *     summary: Buat booking rental & generate pembayaran Midtrans
+ *     summary: Buat booking rental & generate pembayaran iPaymu
  *     tags: [BookingRental]
  *     security:
  *       - bearerAuth: []

@@ -7,7 +7,7 @@ const bookingTourGuideSchema = new mongoose.Schema({
   tanggalSelesai: { type: Date, required: true },
   lokasiJemput: { type: String, required: true },
   totalHarga: { type: Number, required: true },
-  payment_id: { type: String }, // id transaksi midtrans
+  payment_id: { type: String }, // ID sesi pembayaran iPaymu
   status_pembayaran: {
     type: String,
     enum: ["pending", "paid", "failed", "cancelled"],

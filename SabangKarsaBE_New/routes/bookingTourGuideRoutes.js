@@ -14,7 +14,7 @@ const router = express.Router();
  * @swagger
  * tags:
  *   name: BookingTourGuide
- *   description: API untuk booking tour guide (dengan Midtrans)
+ *   description: API untuk booking tour guide (dengan iPaymu)
  */
 
 
@@ -22,7 +22,7 @@ const router = express.Router();
  * @swagger
  * /api/booking/tour-guide:
  *   post:
- *     summary: Buat booking tour guide + generate payment Midtrans
+ *     summary: Buat booking tour guide + generate payment iPaymu
  *     tags: [BookingTourGuide]
  *     security:
  *       - bearerAuth: []
@@ -37,7 +37,6 @@ const router = express.Router();
  *               - tanggalMulai
  *               - tanggalSelesai
  *               - lokasiJemput
- *               - totalHarga
  *             properties:
  *               tourGuide:
  *                 type: string
@@ -49,11 +48,9 @@ const router = express.Router();
  *                 format: date
  *               lokasiJemput:
  *                 type: string
- *               totalHarga:
- *                 type: number
  *     responses:
  *       201:
- *         description: Booking berhasil + data payment Midtrans
+ *         description: Booking berhasil + data payment iPaymu
  *         content:
  *           application/json:
  *             schema:
@@ -64,8 +61,6 @@ const router = express.Router();
  *                 payment:
  *                   type: object
  *                   properties:
- *                     token:
- *                       type: string
  *                     redirect_url:
  *                       type: string
  *       400:

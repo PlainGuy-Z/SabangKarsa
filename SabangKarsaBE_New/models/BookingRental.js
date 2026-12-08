@@ -23,7 +23,7 @@ const bookingRentalSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
-  payment_id: { type: String },// id transaksi dari midtrans
+  payment_id: { type: String },// ID sesi pembayaran iPaymu
   status_pembayaran: {
     type: String,
     enum: ["pending", "paid", "failed", "cancelled"],
