@@ -1,9 +1,18 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const { verifyToken } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.post("/", verifyToken, async (req, res) => {
+// Setiap pesan memakai API berbayar, jadi dibatasi per akun.
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => String(req.user.id),
+  message: { message: "Terlalu banyak pesan. Coba lagi beberapa menit lagi." },
+});
+
+router.post("/", verifyToken, chatLimiter, async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   if (!message || message.length > 4000) {
     return res.status(400).json({ message: "Pesan harus berisi 1 sampai 4000 karakter." });
