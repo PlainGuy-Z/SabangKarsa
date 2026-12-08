@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { paymentExpiryHours } = require("./booking");
 
 // Klien iPaymu API v2 (redirect payment).
 const INTEGER_FIELDS = ["trx_id", "status_code", "transaction_status_code", "paid_off"];
@@ -49,7 +50,7 @@ async function createPayment({ referenceId, product, description, amount, buyerN
     referenceId,
     buyerName,
     buyerEmail,
-    expired: 24,
+    expired: paymentExpiryHours(),
     feeDirection: "MERCHANT",
   });
 

@@ -1,6 +1,12 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
+const {
+  isObjectId,
+  parseDateRange,
+  parsePositiveInteger,
+  activeBookingFilter,
+  paymentExpiryHours,
+} = require("../utils/booking");
 
 test("isObjectId only accepts a 24 character hex string", () => {
   assert.equal(isObjectId("65f000000000000000000001"), true);
@@ -34,12 +40,21 @@ test("parsePositiveInteger returns a number, never a string", () => {
   }
 });
 
-test("activeBookingFilter counts paid bookings and pending ones from the last 24 hours", () => {
+test("tanpa pengaturan, pesanan yang belum dibayar menahan tanggal 2 jam", () => {
+  delete process.env.PAYMENT_EXPIRY_HOURS;
   const now = new Date("2027-01-02T12:00:00Z");
   assert.deepEqual(activeBookingFilter(now), {
     $or: [
       { status_pembayaran: "paid" },
-      { status_pembayaran: "pending", createdAt: { $gte: new Date("2027-01-01T12:00:00Z") } },
+      { status_pembayaran: "pending", createdAt: { $gte: new Date("2027-01-02T10:00:00Z") } },
     ],
   });
+});
+
+test("PAYMENT_EXPIRY_HOURS mengatur lama penahanan; nilai tidak wajar diabaikan", (t) => {
+  t.after(() => delete process.env.PAYMENT_EXPIRY_HOURS);
+  for (const [value, hours] of [["1", 1], ["6", 6], ["24", 24], ["0", 2], ["25", 2], ["-3", 2], ["1.5", 2], ["abc", 2], ["", 2]]) {
+    process.env.PAYMENT_EXPIRY_HOURS = value;
+    assert.equal(paymentExpiryHours(), hours, value);
+  }
 });

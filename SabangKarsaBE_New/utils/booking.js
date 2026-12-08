@@ -19,12 +19,28 @@ function parsePositiveInteger(value) {
   return Number.isSafeInteger(number) && number >= 1 ? number : null;
 }
 
-// Pesanan pending yang sudah lewat batas bayar (24 jam) tidak lagi menahan tanggal.
+// Batas bayar: dikirim ke iPaymu dan dipakai untuk melepas tanggal yang tidak dibayar.
+function paymentExpiryHours() {
+  const hours = Number(process.env.PAYMENT_EXPIRY_HOURS);
+  return Number.isInteger(hours) && hours >= 1 && hours <= 24 ? hours : 2;
+}
+
+const holdSince = (now = new Date()) => new Date(now.getTime() - paymentExpiryHours() * 60 * 60 * 1000);
+
+// Pesanan pending yang sudah lewat batas bayar tidak lagi menahan tanggal.
 const activeBookingFilter = (now = new Date()) => ({
   $or: [
     { status_pembayaran: "paid" },
-    { status_pembayaran: "pending", createdAt: { $gte: new Date(now.getTime() - DAY_MS) } },
+    { status_pembayaran: "pending", createdAt: { $gte: holdSince(now) } },
   ],
 });
 
-module.exports = { DAY_MS, isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter };
+module.exports = {
+  DAY_MS,
+  isObjectId,
+  parseDateRange,
+  parsePositiveInteger,
+  paymentExpiryHours,
+  holdSince,
+  activeBookingFilter,
+};

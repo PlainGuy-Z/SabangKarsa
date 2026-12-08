@@ -190,6 +190,7 @@ ufw status
 1. Ambil VA dan API Key dari dashboard iPaymu (menu Integrasi), isi di `.env`
 2. Isi `IPAYMU_NOTIFY_URL` dengan alamat publik `/api/payments/ipaymu/notify`
 3. Untuk production, daftarkan IP statis server dan domain di dashboard iPaymu
+4. `PAYMENT_EXPIRY_HOURS` mengatur batas bayar sekaligus lama tanggal ditahan (bawaan 2 jam)
 
 ### 12. Setelah deploy
 1. Isi `SMTP_*` di `.env` agar verifikasi email aktif

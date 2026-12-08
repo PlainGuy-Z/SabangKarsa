@@ -75,7 +75,7 @@ test("createPayment signs the exact body it sends and returns the payment page",
     referenceId: "PNG-1",
     buyerName: "Pembeli",
     buyerEmail: "pembeli@example.test",
-    expired: 24,
+    expired: 2,
     feeDirection: "MERCHANT",
   });
 });
@@ -159,4 +159,13 @@ test("verifyCallbackSignature menerima urutan kunci cara PHP maupun cara JavaScr
 test("isConfigured mewajibkan alamat API dipilih dengan sengaja", () => {
   delete process.env.IPAYMU_BASE_URL;
   assert.equal(ipaymu.isConfigured(), false);
+});
+
+test("batas bayar di iPaymu sama dengan lama tanggal ditahan", async () => {
+  process.env.PAYMENT_EXPIRY_HOURS = "6";
+  fakeFetch(200, { Status: 200, Data: { SessionID: "ABC-1", Url: "https://sandbox.ipaymu.com/payment/ABC-1" } });
+
+  await ipaymu.createPayment({ referenceId: "PNG-1", product: "x", description: "x", amount: 1000 });
+
+  assert.equal(JSON.parse(calls[0].options.body).expired, 6);
 });

@@ -3,7 +3,7 @@ const Lock = require("../models/Lock");
 const Booking = require("../models/Booking");
 const BookingRental = require("../models/BookingRental");
 const BookingTourGuide = require("../models/BookingTourGuide");
-const { DAY_MS } = require("./booking");
+const { holdSince } = require("./booking");
 
 const MAX_PENDING = 3;
 const STALE_MS = 30 * 1000;
@@ -43,7 +43,7 @@ async function assertPendingLimit(userId) {
   const filter = {
     user: userId,
     status_pembayaran: "pending",
-    createdAt: { $gte: new Date(Date.now() - DAY_MS) },
+    createdAt: { $gte: holdSince() },
   };
   const counts = await Promise.all(
     [Booking, BookingRental, BookingTourGuide].map((Model) => Model.countDocuments(filter))

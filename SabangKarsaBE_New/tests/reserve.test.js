@@ -91,3 +91,23 @@ test("kunci yang masih dipegang proses lain membuat permintaan diminta ulang", a
   assert.equal(store.length, 0);
   assert.equal(locks.get(`item:${ITEM}`), "proses-lain");
 });
+
+test("pesanan yang sudah lewat batas bayar tidak dihitung dalam batas 3", async (t) => {
+  slowStore(t);
+  fakeLocks(t);
+  const filters = [];
+  for (const name of ["Booking", "BookingRental", "BookingTourGuide"]) {
+    t.mock.method(require(`../models/${name}`), "countDocuments", async (filter) => {
+      filters.push(filter);
+      return 0;
+    });
+  }
+  fakeIpaymu(t, paymentPage);
+  const call = await serve(t, "/booking", require("../routes/bookingRentalRoutes"));
+  const before = Date.now();
+
+  await call("POST", "/", { token: tokenFor(), body: BODY });
+
+  const age = before - filters[0].createdAt.$gte.getTime();
+  assert.ok(age > 2 * 3600 * 1000 - 5000 && age <= 2 * 3600 * 1000, String(age));
+});
