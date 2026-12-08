@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const VerifikasiSeller = require("../models/VerifikasiSeller");
+const { isObjectId } = require("../utils/booking");
 
 
 exports.updateRoleUserByAdmin = async (req, res) => {
@@ -22,6 +23,28 @@ exports.updateRoleUserByAdmin = async (req, res) => {
     res.status(200).json({ message: "Role user berhasil diupdate", user: updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+// Setujui atau tolak pengajuan penjual.
+exports.reviewVerifikasi = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    if (!isObjectId(id) || !["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ error: "Data tidak valid" });
+    }
+
+    const verifikasi = await VerifikasiSeller.findByIdAndUpdate(id, { status }, { new: true });
+    if (!verifikasi) return res.status(404).json({ error: "Pengajuan tidak ditemukan" });
+
+    const [from, to] = status === "approved" ? ["buyer", "seller"] : ["seller", "buyer"];
+    await User.updateOne({ _id: verifikasi.user, role: from }, { role: to });
+
+    res.status(200).json({ message: "Status verifikasi diperbarui" });
+  } catch (err) {
+    console.error("Error di reviewVerifikasi:", err.message);
+    res.status(500).json({ error: "Terjadi kesalahan server" });
   }
 };
 

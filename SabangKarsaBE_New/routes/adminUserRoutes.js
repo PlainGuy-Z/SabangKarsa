@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const {verifyToken} = require("../middleware/auth");
-const { updateRoleUserByAdmin, getAllUsersWithVerifikasi } = require("../controllers/userAdminController");
+const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
 
 
@@ -66,5 +66,7 @@ router.get("/users", verifyToken, verifyAdmin, getAllUsersWithVerifikasi);
  *         description: Server error
  */
 router.put("/users/:userId/role", verifyToken, verifyAdmin, updateRoleUserByAdmin);
+
+router.put("/verifikasi/:id/status", verifyToken, verifyAdmin, reviewVerifikasi);
 
 module.exports = router;

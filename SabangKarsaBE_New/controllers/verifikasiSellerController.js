@@ -10,7 +10,8 @@ exports.ajukanVerifikasi = async (req, res) => {
     const userId = req.user.id;
 
     const existing = await VerifikasiSeller.findOne({ user: userId });
-    if (existing) {
+    // Hanya pengajuan yang ditolak yang boleh diajukan ulang.
+    if (existing && existing.status !== "rejected") {
       return res.status(400).json({ error: "Pengajuan verifikasi sudah ada" });
     }
 
@@ -21,14 +22,21 @@ exports.ajukanVerifikasi = async (req, res) => {
       return res.status(400).json({ error: "Semua dokumen harus diunggah" });
     }
 
-    const newRequest = await VerifikasiSeller.create({
-      user: userId,
+    const data = {
       npwp: npwp[0].path,
       ktp: ktp[0].path,
       dokumenBisnis: dokumenBisnis[0].path,
       no_rekening,
       nama_rekening,
-    });
+    };
+
+    let newRequest = existing;
+    if (existing) {
+      Object.assign(existing, data, { status: "pending", catatan: undefined });
+      await existing.save();
+    } else {
+      newRequest = await VerifikasiSeller.create({ user: userId, ...data });
+    }
 
     res
       .status(201)
