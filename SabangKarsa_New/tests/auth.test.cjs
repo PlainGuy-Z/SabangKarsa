@@ -57,7 +57,7 @@ test('API proxy takes precedence over the SPA fallback and prevents cached sessi
   const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(config.rewrites[0].source, '/api/:path*');
   assert.equal(config.rewrites[0].destination,
-    'https://informed-darkslateblue-tapir-64.hostingersite.com/api/:path*');
+    'https://api.sabangkarsa.com/api/:path*');
   assert.ok(config.headers.some(rule => rule.source === '/api/:path*' &&
     rule.headers.some(header => header.key === 'Cache-Control' && header.value.includes('no-store'))));
 });
