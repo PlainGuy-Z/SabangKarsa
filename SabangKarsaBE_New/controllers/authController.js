@@ -33,7 +33,8 @@
         alamat,
         emailVerified: isMailConfigured() ? false : undefined,
       });
-      if (isMailConfigured()) await sendVerification(user);
+      // Tidak ditunggu: server email yang lambat tidak boleh menahan pendaftaran.
+      if (isMailConfigured()) sendVerification(user);
 
       const token = jwt.sign(
         { id: user._id, role: user.role, email: user.email, name: user.name },

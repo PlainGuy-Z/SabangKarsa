@@ -77,7 +77,7 @@ async function requireVerifiedEmail(req, res, next) {
   try {
     const user = await User.findById(req.user.id).select("emailVerified email name");
     if (user?.emailVerified !== false) return next();
-    await sendVerification(user);
+    sendVerification(user);
     res.status(403).json({ error: "Verifikasi email Anda dulu. Tautannya kami kirim ke email Anda." });
   } catch (err) {
     console.error("Gagal memeriksa verifikasi email:", err.message);

@@ -46,6 +46,14 @@ test("pendaftaran mengirim tautan verifikasi ke email yang dipakai", async (t) =
   assert.match(sent[0].text, /https:\/\/example\.test\/api\/auth\/verify-email\?token=/);
 });
 
+test("server email yang macet tidak menahan pendaftaran", async (t) => {
+  fakeMail(t, () => new Promise(() => {}));
+
+  const { res } = await register(t, "macet@a.test");
+
+  assert.equal(res.status, 201);
+});
+
 test("pendaftaran tetap berhasil walau email gagal terkirim", async (t) => {
   t.mock.method(console, "error", () => {});
   fakeMail(t, async () => {
