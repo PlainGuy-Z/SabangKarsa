@@ -7,17 +7,16 @@
   const isOptionalText = (value) => value === undefined || value === null || typeof value === "string";
 
   exports.register = async (req, res) => {
-    const { name, email, password, role, no_hp, alamat } = req.body;
+    const { name, email, password, no_hp, alamat } = req.body;
+    // Selalu pembeli. Menjadi penjual harus lewat verifikasi yang disetujui admin.
+    const role = "buyer";
     try {
-      if (!isText(name) || !isText(email) || !isText(password) || !isText(role) ||
+      if (!isText(name) || !isText(email) || !isText(password) ||
           !isOptionalText(no_hp) || !isOptionalText(alamat)) {
-        return res.status(400).json({ error: "Semua field wajib harus diisi (name, email, password, role)" });
+        return res.status(400).json({ error: "Semua field wajib harus diisi (name, email, password)" });
       }
       if (password.length < 8) {
         return res.status(400).json({ error: "Password minimal 8 karakter" });
-      }
-      if (role && !['buyer', 'seller'].includes(role)) {
-        return res.status(400).json({ error: "Role tidak valid" });
       }
       const existing = await User.findOne({ email });
       if (existing) return res.status(400).json({ error: "Email sudah terdaftar" });
