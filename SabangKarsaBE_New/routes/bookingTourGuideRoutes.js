@@ -147,7 +147,7 @@ router.get("/", verifyToken, verifyAdmin, getAllBookings);
  *       400:
  *         description: Error
  */
-router.patch("/:id/status", verifyToken, updateBookingStatus);
+router.patch("/:id/status", verifyToken, verifyAdmin, updateBookingStatus);
 
 /**
  * @swagger

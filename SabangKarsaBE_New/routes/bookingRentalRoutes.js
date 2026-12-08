@@ -149,7 +149,7 @@ router.get("/", verifyToken, verifyAdmin, getAllBookings);
  *             schema:
  *               $ref: '#/components/schemas/BookingRental'
  */
-router.put("/:id/payment-status", verifyToken, updateBookingStatus);
+router.put("/:id/payment-status", verifyToken, verifyAdmin, updateBookingStatus);
 
 /**
  * @swagger
