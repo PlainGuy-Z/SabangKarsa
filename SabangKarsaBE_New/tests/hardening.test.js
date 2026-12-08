@@ -191,3 +191,58 @@ test("cek nomor HP tidak bisa dipakai menyisir nomor tanpa batas", async (t) => 
 
   assert.equal((await check()).status, 429);
 });
+
+test("permintaan rusak tidak membuat isinya (bisa berisi kata sandi) masuk log", async (t) => {
+  const logged = [];
+  for (const level of ["log", "warn", "error"]) {
+    t.mock.method(console, level, (...args) => logged.push(require("node:util").inspect(args, { depth: 5 })));
+  }
+  const { handleError } = require("../utils/errors");
+  const router = express.Router();
+  router.use(express.text({ type: "*/*" }), (req) => {
+    JSON.parse(req.body);
+  });
+  router.use((err, req, res, next) =>
+    handleError(Object.assign(err, { status: 400, type: "entity.parse.failed", body: req.body }), req, res, next)
+  );
+  const call = await serve(t, "/x", router);
+
+  // text/plain supaya JSON rusaknya sampai ke router uji, bukan berhenti di express.json().
+  const res = await call("POST", "/login", {
+    headers: { "Content-Type": "text/plain" },
+    raw: '{"password":"KataSandiSaya" rusak',
+  });
+
+  assert.equal(res.status, 400);
+  assert.doesNotMatch(logged.join("\n"), /KataSandiSaya/);
+  assert.match(logged.join("\n"), /entity\.parse\.failed/, "tetap ada jejak untuk dilacak");
+});
+
+test("pengajuan penjual yang tidak lengkap dijawab 400, bukan 500", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const VerifikasiSeller = require("../models/VerifikasiSeller");
+  const { ajukanVerifikasi } = require("../controllers/verifikasiSellerController");
+  t.mock.method(VerifikasiSeller, "findOne", async () => null);
+  const reply = () => ({
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+    },
+  });
+
+  const withoutFiles = reply();
+  await ajukanVerifikasi({ user: { id: USER.id }, body: {} }, withoutFiles);
+  assert.equal(withoutFiles.code, 400);
+
+  const withoutName = reply();
+  const file = [{ path: "https://x/a.jpg" }];
+  await ajukanVerifikasi(
+    { user: { id: USER.id }, body: { no_rekening: "1" }, files: { npwp: file, ktp: file, dokumenBisnis: file } },
+    withoutName
+  );
+  assert.equal(withoutName.code, 400);
+  assert.match(withoutName.body.error, /nama_rekening/);
+});

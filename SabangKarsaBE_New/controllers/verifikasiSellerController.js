@@ -1,5 +1,6 @@
 const VerifikasiSeller = require("../models/VerifikasiSeller");
 const User = require("../models/User");
+const { sendError } = require("../utils/errors");
 
 exports.ajukanVerifikasi = async (req, res) => {
   try {
@@ -15,7 +16,7 @@ exports.ajukanVerifikasi = async (req, res) => {
       return res.status(400).json({ error: "Pengajuan verifikasi sudah ada" });
     }
 
-    const { npwp, ktp, dokumenBisnis } = req.files;
+    const { npwp, ktp, dokumenBisnis } = req.files || {};
     const { no_rekening, nama_rekening } = req.body;
 
     if (!npwp || !ktp || !dokumenBisnis) {
@@ -42,8 +43,7 @@ exports.ajukanVerifikasi = async (req, res) => {
       .status(201)
       .json({ message: "Pengajuan verifikasi berhasil", data: { status: newRequest.status } });
   } catch (err) {
-    console.error("Error di ajukanVerifikasi:", err);
-    res.status(500).json({ error: "Terjadi kesalahan server" });
+    sendError(res, err);
   }
 };
 
