@@ -10,6 +10,13 @@ const paketStorage = new CloudinaryStorage({
   },
 });
 
-const uploadPaket = multer({ storage: paketStorage });
+const uploadPaket = multer({
+  storage: paketStorage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+  fileFilter: (req, file, cb) => {
+    const allowed = ["image/jpeg", "image/png", "image/jpg"].includes(file.mimetype);
+    cb(allowed ? null : new Error("Format file tidak didukung"), allowed);
+  },
+});
 
 module.exports = uploadPaket;
