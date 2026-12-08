@@ -49,6 +49,17 @@ export function isSignedIn(): boolean {
   }
 }
 
+// Only the server can delete the httpOnly cookie, so clearing localStorage is not enough.
+export async function signOut(): Promise<void> {
+  try {
+    await fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" });
+  } catch (error) {
+    console.error(error);
+  }
+  localStorage.removeItem("user");
+  localStorage.removeItem("chatbot");
+}
+
 const onAuthPage = () => ["/login", "/register"].includes(window.location.pathname);
 
 export async function restoreSession(signal?: AbortSignal): Promise<void> {

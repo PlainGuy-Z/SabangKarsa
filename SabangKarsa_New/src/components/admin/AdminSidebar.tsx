@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toogle';
 import { useTranslation } from "react-i18next";
 import "../../i18n/i18n"
+import { signOut } from "@/lib/session";
 
 interface AdminSidebarProps {
   isCollapsed: boolean;
@@ -33,10 +34,8 @@ export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps)
   const [activeItem, setActiveItem] = useState('dashboard');
   const { t } = useTranslation();
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem("chatbot");
+  const handleLogout = async () => {
+    await signOut();
     navigate('/', {replace: true});
   };
 

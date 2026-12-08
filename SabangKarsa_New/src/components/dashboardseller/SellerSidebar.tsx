@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toogle';
 import { useTranslation } from "react-i18next";
 import "../../i18n/i18n"
+import { signOut } from "@/lib/session";
 
 interface SellerSidebarProps {
   isCollapsed: boolean;
@@ -85,10 +86,8 @@ export function SellerSidebar({ isCollapsed, setIsCollapsed }: SellerSidebarProp
     }
   ];
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem("chatbot");
+  const handleLogout = async () => {
+    await signOut();
     navigate("/", { replace: true });
     window.location.reload();
   };

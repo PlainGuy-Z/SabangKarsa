@@ -192,3 +192,34 @@ test('no page decides what to show from a token in storage', () => {
     /\.(ts|tsx)$/.test(file) && /getItem\(\s*["']token["']\s*\)/.test(fs.readFileSync(file, 'utf8')));
   assert.deepEqual(readers.map(file => path.relative(root, file)), []);
 });
+
+test('signing out ends the server session, not only what the browser remembers', async () => {
+  const requests = [];
+  const session = fixture(async (url, options) => {
+    requests.push([url, options.method, options.credentials]);
+    return new Response('{}');
+  });
+
+  await session.signOut();
+
+  assert.deepEqual(requests, [['/api/auth/logout', 'POST', 'include']]);
+  assert.equal(session.storage.has('user'), false);
+  assert.equal(session.storage.has('chatbot'), false);
+});
+
+test('signing out still clears the browser when the server cannot be reached', async () => {
+  const session = fixture(async () => { throw new Error('offline'); }, '/', { console: { error: () => {} } });
+
+  await session.signOut();
+
+  assert.equal(session.storage.has('user'), false);
+});
+
+for (const file of ['components/layouts/navbar.tsx', 'components/admin/AdminSidebar.tsx',
+  'components/dashboardseller/SellerSidebar.tsx']) {
+  test(`${path.basename(file)} signs out through the shared helper`, () => {
+    const source = fs.readFileSync(path.join(root, 'src', file), 'utf8');
+    assert.match(source, /await signOut\(\);/);
+    assert.doesNotMatch(source, /removeItem\(['"]user['"]\)/);
+  });
+}

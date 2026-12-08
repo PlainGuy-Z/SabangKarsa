@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Globe, Menu, Moon, Sun, User, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/components/theme/theme-provider";
-import { API_URL } from "@/lib/api";
 import "../../i18n/i18n";
 import "./navbar.css";
+import { signOut } from "@/lib/session";
 
 type NavUser = { name: string; email?: string; role?: string; verificationStatus?: string };
 type Panel = "services" | "explore" | "account" | "language" | "mobile" | null;
@@ -100,10 +100,7 @@ export const Navbar = forwardRef<HTMLElement, { id?: string }>(({ id = "navbar" 
     window.location.reload();
   };
   const logout = async () => {
-    try { await fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" }); }
-    catch (error) { console.error(error); }
-    localStorage.removeItem("user");
-    localStorage.removeItem("chatbot");
+    await signOut();
     navigate("/", { replace: true });
     window.location.reload();
   };
