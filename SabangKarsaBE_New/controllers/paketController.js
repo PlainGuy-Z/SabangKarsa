@@ -1,4 +1,5 @@
 const PaketWisata = require("../models/PaketWisata");
+const { sendError } = require("../utils/errors");
 
 // ✅ Tambah paket (seller only)
 exports.createPaket = async (req, res) => {
@@ -17,7 +18,7 @@ exports.createPaket = async (req, res) => {
 
     res.status(201).json(paket);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -27,7 +28,7 @@ exports.getAllPaket = async (req, res) => {
     const data = await PaketWisata.find().populate("penyedia", "name email");
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -38,7 +39,7 @@ exports.getPaketById = async (req, res) => {
     if (!paket) return res.status(404).json({ error: "Paket tidak ditemukan" });
     res.json(paket);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -62,7 +63,7 @@ exports.updatePaket = async (req, res) => {
     await paket.save();
     res.json(paket);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -79,6 +80,6 @@ exports.deletePaket = async (req, res) => {
     await paket.deleteOne();
     res.json({ message: "Paket dihapus" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

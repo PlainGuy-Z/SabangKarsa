@@ -10,8 +10,9 @@ const {
   checkPhoneNumber,
 } = require("../controllers/authController");
 const { verifyToken } = require("../middleware/auth");
-const { loginLimiters, registerLimiter } = require("../middleware/security");
+const { loginLimiters, registerLimiter, phoneCheckLimiter } = require("../middleware/security");
 const { showConfirmation, confirmEmail } = require("../utils/email-verification");
+const { sendError } = require("../utils/errors");
 
 const router = express.Router();
 
@@ -56,7 +57,7 @@ router.get("/me", verifyToken, async (req, res) => {
     }
     res.status(200).json({ user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 });
 
@@ -68,7 +69,7 @@ router.get("/users", verifyToken, getAllUsers);
 router.put("/update", verifyToken, updateProfile);
 
 // ✅ new: Cek no_hp sudah dipakai atau belum
-router.post("/check-phone", checkPhoneNumber);
+router.post("/check-phone", phoneCheckLimiter, checkPhoneNumber);
 
 module.exports = router;
 

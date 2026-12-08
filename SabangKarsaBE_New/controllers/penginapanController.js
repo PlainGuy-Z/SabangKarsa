@@ -1,23 +1,20 @@
 const mongoose = require("mongoose");
 const Penginapan = require("../models/Penginapan");
 const Booking = require("../models/Booking");
+const { sendError } = require("../utils/errors");
+const { pickListingFields } = require("../utils/listing-fields");
 
 //  Create penginapan
 exports.createPenginapan = async (req, res) => {
   try {
-    delete req.body.penyedia;
-    delete req.body.pemilik_id;
-    delete req.body.rating;
-    delete req.body.jumlah_review;
-    delete req.body.reviewers;
     const penginapan = await Penginapan.create({
-      ...req.body,
+      ...pickListingFields(Penginapan, req.body),
       penyedia: req.user.id,
       gambar: req.file?.path,
     });
     res.status(201).json(penginapan);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -27,7 +24,7 @@ exports.getAllPenginapan = async (req, res) => {
     const data = await Penginapan.find().populate("penyedia", "name email");
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -42,7 +39,7 @@ exports.getPenginapanById = async (req, res) => {
       return res.status(404).json({ error: "Penginapan tidak ditemukan" });
     res.json(penginapan);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -79,14 +76,7 @@ exports.updatePenginapan = async (req, res) => {
 
     // Jika user pemilik atau admin => boleh update semua
     if (penginapan.penyedia.toString() === req.user.id || req.user.role === "admin") {
-      delete req.body.penyedia;
-      delete req.body.pemilik_id;
-      delete req.body.reviewers;
-      if (req.user.role !== "admin") {
-        delete req.body.rating;
-        delete req.body.jumlah_review;
-      }
-      Object.assign(penginapan, req.body);
+      Object.assign(penginapan, pickListingFields(Penginapan, req.body, { isAdmin: req.user.role === "admin" }));
       if (req.file) penginapan.gambar = req.file.path;
     }
     // Pengguna lain hanya boleh memberi rating 1 sampai 5
@@ -114,7 +104,7 @@ exports.updatePenginapan = async (req, res) => {
     await penginapan.save();
     res.json(penginapan);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -134,6 +124,6 @@ exports.deletePenginapan = async (req, res) => {
     await penginapan.deleteOne();
     res.json({ message: "Penginapan dihapus" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

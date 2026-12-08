@@ -4,6 +4,7 @@ const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
+const { sendError } = require("../utils/errors");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -94,7 +95,7 @@ exports.getMyBookings = async (req, res) => {
     );
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -114,7 +115,7 @@ exports.getBookingById = async (req, res) => {
 
     res.json(booking);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -131,7 +132,7 @@ exports.updatePaymentStatus = async (req, res) => {
     await booking.save();
     res.json(booking);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -160,7 +161,7 @@ exports.deleteBooking = async (req, res) => {
     await booking.deleteOne();
     res.json({ message: "Booking dihapus" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 

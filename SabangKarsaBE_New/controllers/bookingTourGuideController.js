@@ -4,6 +4,7 @@ const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
+const { sendError } = require("../utils/errors");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -81,7 +82,7 @@ exports.getUserBookings = async (req, res) => {
     const data = await Booking.find({ user: req.user.id }).populate("tourGuide");
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -91,7 +92,7 @@ exports.getAllBookings = async (req, res) => {
     const data = await Booking.find().populate("user", "name email no_hp").populate("tourGuide");
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -105,7 +106,7 @@ exports.updateBookingStatus = async (req, res) => {
     await booking.save();
     res.json(booking);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
   }
 };
 

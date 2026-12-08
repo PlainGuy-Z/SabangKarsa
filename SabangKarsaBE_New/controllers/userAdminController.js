@@ -2,6 +2,7 @@ const User = require("../models/User");
 const VerifikasiSeller = require("../models/VerifikasiSeller");
 const { isObjectId } = require("../utils/booking");
 const { DOCUMENT_FIELDS, temporaryDocumentUrl } = require("../utils/documents");
+const { sendError } = require("../utils/errors");
 
 
 exports.updateRoleUserByAdmin = async (req, res) => {
@@ -23,7 +24,7 @@ exports.updateRoleUserByAdmin = async (req, res) => {
 
     res.status(200).json({ message: "Role user berhasil diupdate", user: updated });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -86,6 +87,6 @@ exports.getAllUsersWithVerifikasi = async (req, res) => {
 
     res.status(200).json({ users: combined });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

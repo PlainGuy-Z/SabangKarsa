@@ -1,6 +1,7 @@
 const BookingPaket = require("../models/BookingPaket");
 const PaketWisata = require("../models/PaketWisata");
 const { isObjectId, parsePositiveInteger } = require("../utils/booking");
+const { sendError } = require("../utils/errors");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -35,7 +36,7 @@ exports.getMyBookings = async (req, res) => {
     const bookings = await BookingPaket.find({ user: req.user.id }).populate("penyedia", "name email");
     res.json(bookings);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -44,6 +45,6 @@ exports.getAllBookings = async (req, res) => {
     const bookings = await BookingPaket.find().populate("user", "name").populate("penyedia", "name");
     res.json(bookings);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

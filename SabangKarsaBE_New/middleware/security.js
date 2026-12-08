@@ -39,4 +39,14 @@ const loginLimiters = [
 // Pendaftaran yang berhasil ikut dihitung, supaya akun tidak dibuat massal.
 const registerLimiter = attemptLimiter(50, (req) => ipKeyGenerator(req.ip), { skipSuccessfulRequests: false });
 
-module.exports = { isAllowedOrigin, loginLimiters, registerLimiter };
+// Cukup untuk pembeli sungguhan, tetapi menahan pemesanan massal.
+const bookingLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => String(req.user.id),
+  message: { error: "Terlalu banyak pesanan. Coba lagi dalam satu jam." },
+});
+
+const phoneCheckLimiter = attemptLimiter(30, (req) => ipKeyGenerator(req.ip), { skipSuccessfulRequests: false });
+
+module.exports = { isAllowedOrigin, loginLimiters, registerLimiter, bookingLimiter, phoneCheckLimiter };

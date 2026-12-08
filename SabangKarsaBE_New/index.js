@@ -26,6 +26,7 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 1);
 const passport = require("passport");
 require("./config/passport"); 
 const utilsRoutes = require('./routes/utilsRoutes');
+const { handleError } = require('./utils/errors');
 const adminUserRoutes = require('./routes/adminUserRoutes');
 
 
@@ -135,14 +136,7 @@ app.get("/health", (req, res) => {
 
 
 // Global error handler
-app.use((err, req, res, next) => {
-  console.error('❌ Unhandled Error:', err);
-  res.status(err.status || 500).json({
-    error: process.env.NODE_ENV === 'production'
-      ? 'Terjadi kesalahan pada server'
-      : err.message
-  });
-});
+app.use(handleError);
 
 const PORT = process.env.PORT || 3001;
 

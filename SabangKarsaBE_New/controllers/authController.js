@@ -3,6 +3,7 @@
   const jwt = require("jsonwebtoken");
   const { isMailConfigured } = require("../utils/mailer");
   const { sendVerification } = require("../utils/email-verification");
+  const { sendError } = require("../utils/errors");
 
   // Mencegah operator database (mis. {"$ne": null}) masuk sebagai nilai pencarian.
   const isText = (value) => typeof value === "string" && value.length > 0;
@@ -60,7 +61,9 @@
         } 
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      // Dua pendaftaran serentak lolos pemeriksaan di atas; indeks unik menahannya.
+      if (err.code === 11000) return res.status(400).json({ error: "Email sudah terdaftar" });
+      sendError(res, err);
     }
   };
 
@@ -91,7 +94,7 @@
 
       res.status(200).json({ user: { id: user._id, name: user.name, role: user.role } });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      sendError(res, err);
     }
   };
 
@@ -112,7 +115,7 @@
       const users = await User.find().select('-password'); // jangan tampilkan password
       res.status(200).json({ users });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      sendError(res, err);
     }
   };
 
@@ -127,7 +130,7 @@
       ).select('-password');
       res.status(200).json({ message: "Berhasil diupdate", user });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      sendError(res, err);
     }
   };
 
@@ -145,7 +148,7 @@
         return res.status(200).json({ used: false });
       }
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      sendError(res, err);
     }
   };
         

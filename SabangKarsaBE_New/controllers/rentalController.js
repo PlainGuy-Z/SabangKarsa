@@ -1,4 +1,6 @@
 const Rental = require("../models/Rental");
+const { sendError } = require("../utils/errors");
+const { pickListingFields } = require("../utils/listing-fields");
 
 //  Buat rental
 exports.createRental = async (req, res) => {
@@ -30,7 +32,7 @@ exports.createRental = async (req, res) => {
       createdAt: populated.createdAt,
     });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -40,7 +42,7 @@ exports.getAllRental = async (req, res) => {
     const data = await Rental.find().populate("penyedia", "name email");
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -51,7 +53,7 @@ exports.getRentalById = async (req, res) => {
     if (!rental) return res.status(404).json({ error: "Rental tidak ditemukan" });
     res.json(rental);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -63,18 +65,13 @@ exports.updateRental = async (req, res) => {
     if (rental.penyedia.toString() !== req.user.id && req.user.role !== "admin")
       return res.status(403).json({ error: "Akses ditolak" });
 
-    delete req.body.penyedia;
-    if (req.user.role !== "admin") {
-      delete req.body.rating;
-      delete req.body.jumlah_review;
-    }
-    Object.assign(rental, req.body);
+    Object.assign(rental, pickListingFields(Rental, req.body, { isAdmin: req.user.role === "admin" }));
     if (req.file) rental.gambar = req.file.path;
 
     await rental.save();
     res.json(rental);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -89,6 +86,6 @@ exports.deleteRental = async (req, res) => {
     await rental.deleteOne();
     res.json({ message: "Rental dihapus" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

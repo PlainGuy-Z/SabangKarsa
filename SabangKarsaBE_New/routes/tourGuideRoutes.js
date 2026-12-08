@@ -155,7 +155,7 @@ router.get("/:id", getTourGuideById);
  *       404:
  *         description: Tour Guide tidak ditemukan
  */
-router.put("/:id", verifyToken, verifySeller, upload.single("gambar"), updateTourGuide);
+router.put("/:id", verifyToken, verifySeller, upload.single("foto"), updateTourGuide);
 
 /**
  * @swagger
