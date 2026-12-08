@@ -150,6 +150,13 @@ exports.deleteBooking = async (req, res) => {
       return res.status(403).json({ error: "Pesanan lunas tidak bisa dihapus. Hubungi kami untuk pembatalan." });
     }
 
+    // Pembeli hanya membatalkan: pembayaran yang telat masih harus bisa dilacak.
+    if (req.user.role !== "admin") {
+      booking.status_pembayaran = "cancelled";
+      await booking.save();
+      return res.json({ message: "Booking dibatalkan" });
+    }
+
     await booking.deleteOne();
     res.json({ message: "Booking dihapus" });
   } catch (err) {

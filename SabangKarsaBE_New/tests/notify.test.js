@@ -43,7 +43,11 @@ function fakeBooking(t, Model, booking = {}) {
     status_pembayaran: "pending",
     ...booking,
   }));
-  t.mock.method(Model, "updateOne", async (filter, update) => updates.push({ filter, update }));
+  t.mock.method(Model, "updateOne", async (filter, update) => {
+    updates.push({ filter, update });
+    return { matchedCount: 1, modifiedCount: 1 };
+  });
+  t.mock.method(Model, "find", async () => []); // tidak ada pesanan lain yang bentrok
   return updates;
 }
 
@@ -125,7 +129,7 @@ test("pembayaran kurang dari total pesanan tidak melunasi", async (t) => {
   const res = await notify(t, callback());
 
   assert.equal(res.status, 200);
-  assert.equal(updates.length, 0);
+  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan"]], "status tidak boleh berubah");
 });
 
 test("referensi dari iPaymu yang dipakai, bukan dari isi notifikasi", async (t) => {
@@ -186,4 +190,17 @@ test("endpoint lama untuk membuat invoice dan webhook sudah tidak ada", async (t
     const res = await call("POST", path, { body: { amount: 1, externalId: ID, status: "PAID" } });
     assert.equal(res.status, 404, path);
   }
+});
+
+test("uang masuk tanpa pesanan dicatat di log beserta nominalnya", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  t.mock.method(Booking, "findById", async () => null);
+  fakeIpaymu(t, answer({ Amount: 512345 }));
+
+  await notify(t, callback());
+
+  const logged = warn.mock.calls.map((c) => c.arguments.join(" ")).join("\n");
+  assert.match(logged, /4719/);
+  assert.match(logged, /512345/);
+  assert.match(logged, new RegExp(`PNG-${ID}`));
 });

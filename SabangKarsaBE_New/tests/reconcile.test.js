@@ -13,8 +13,12 @@ const ID = "65f0000000000000000000bb";
 function fakeUnpaid(t, penginapan = [], rental = [], tourGuide = []) {
   const updates = [];
   for (const [Model, list] of [[Booking, penginapan], [BookingRental, rental], [BookingTourGuide, tourGuide]]) {
-    t.mock.method(Model, "find", async () => list);
-    t.mock.method(Model, "updateOne", async (filter, update) => updates.push({ filter, update }));
+    // Pencarian bentrok (status "paid") tidak menemukan pesanan lain.
+    t.mock.method(Model, "find", async (filter) => (filter.status_pembayaran === "paid" ? [] : list));
+    t.mock.method(Model, "updateOne", async (filter, update) => {
+      updates.push({ filter, update });
+      return { matchedCount: 1, modifiedCount: 1 };
+    });
   }
   return updates;
 }
@@ -66,7 +70,7 @@ test("nominal yang kurang tetap tidak melunasi", async (t) => {
 
   await reconcilePayments();
 
-  assert.equal(updates.length, 0);
+  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan"]], "status tidak boleh berubah");
 });
 
 test("transaksi yang belum berhasil atau milik pesanan lain diabaikan", async (t) => {

@@ -13,6 +13,7 @@ const bookingSchema = new mongoose.Schema({
     default: "pending"
   },
   payment_id: String,
+  perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
 }, { timestamps: true });
 
 module.exports = mongoose.model("Booking", bookingSchema);

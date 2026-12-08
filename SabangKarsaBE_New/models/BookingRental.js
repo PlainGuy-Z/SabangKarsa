@@ -24,6 +24,7 @@ const bookingRentalSchema = new mongoose.Schema({
     required: true,
   },
   payment_id: { type: String },// ID sesi pembayaran iPaymu
+  perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
   status_pembayaran: {
     type: String,
     enum: ["pending", "paid", "failed", "cancelled"],

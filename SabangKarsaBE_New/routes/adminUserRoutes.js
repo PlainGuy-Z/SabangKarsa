@@ -3,6 +3,7 @@ const router = express.Router();
 const {verifyToken} = require("../middleware/auth");
 const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi, openDocument } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
+const { listFlaggedPayments } = require("../controllers/flaggedPaymentController");
 
 
 /**
@@ -75,5 +76,8 @@ router.get("/verifikasi/:id/dokumen/:jenis", verifyToken, verifyAdmin, openDocum
 router.get("/ip", verifyToken, verifyAdmin, (req, res) => {
   res.json({ ip: req.ip, forwardedFor: req.headers["x-forwarded-for"] || null });
 });
+
+// Pembayaran yang perlu diperiksa atau direfund secara manual.
+router.get("/pembayaran-bermasalah", verifyToken, verifyAdmin, listFlaggedPayments);
 
 module.exports = router;

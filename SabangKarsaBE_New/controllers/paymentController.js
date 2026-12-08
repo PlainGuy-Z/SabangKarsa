@@ -44,7 +44,8 @@ exports.handleNotify = async (req, res) => {
     if (found) {
       await applyStatus(found, transaction);
     } else {
-      console.warn(`Notifikasi iPaymu trx ${transactionId} tidak cocok dengan pesanan mana pun`);
+      const detail = `status ${transaction.Status}, nominal ${transaction.Amount}, referensi ${transaction.ReferenceId}`;
+      console.warn(`Notifikasi iPaymu trx ${transactionId} tidak cocok dengan pesanan mana pun (${detail})`);
     }
     res.json({ status: "OK" });
   } catch (err) {

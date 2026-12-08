@@ -14,7 +14,8 @@ async function unpaidBookings(since) {
   const unpaid = new Map(); // referensi (huruf kecil) -> pesanan
   for (const [prefix, type] of Object.entries(BOOKING_TYPES)) {
     const list = await type.Model.find({
-      status_pembayaran: { $in: ["pending", "failed"] },
+      status_pembayaran: { $in: ["pending", "failed", "cancelled"] },
+      perlu_tinjauan: null,
       createdAt: { $gte: since },
     });
     for (const booking of list) unpaid.set(`${prefix}-${booking._id}`.toLowerCase(), { ...type, booking });
