@@ -1,65 +1,71 @@
 const Booking = require("../models/BookingTourGuide");
 const TourGuide = require("../models/TourGuide");
-const midtransClient = require("midtrans-client");
+const ipaymu = require("../utils/ipaymu");
+const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
+const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 
-// init Midtrans Snap
-const snap = new midtransClient.Snap({
-  isProduction: false,
-  serverKey: process.env.MIDTRANS_SERVER_KEY,
-});
 exports.createBooking = async (req, res) => {
   try {
-    const { tourGuide, tanggalMulai, tanggalSelesai, lokasiJemput, totalHarga } = req.body;
-    const orderId = `ORDER-TG-${Date.now()}-${req.user.id}`;
+    const { tourGuide, tanggalMulai, tanggalSelesai, lokasiJemput } = req.body;
+    const range = parseDateRange(tanggalMulai, tanggalSelesai);
+    if (!isObjectId(tourGuide) || !range) {
+      return res.status(400).json({ error: "Data pesanan tidak valid" });
+    }
+    if (typeof lokasiJemput !== "string" || !lokasiJemput.trim() || lokasiJemput.length > 200) {
+      return res.status(400).json({ error: "Lokasi jemput harus diisi" });
+    }
+    if (!ipaymu.isConfigured()) {
+      return res.status(503).json({ error: PAYMENT_UNAVAILABLE });
+    }
 
-    // Step 1: cek apakah tour guide ini sudah dibooking di tanggal overlap
+    const item = await TourGuide.findById(tourGuide);
+    if (!item) {
+      return res.status(404).json({ error: "Tour Guide tidak ditemukan" });
+    }
+
+    // Step 1: cek apakah sudah dibooking di tanggal yang overlap
     const existingBookings = await Booking.find({
       tourGuide,
-      status_pembayaran: { $in: ["pending", "paid"] },
-      $or: [
-        {
-          tanggalMulai: { $lt: new Date(tanggalSelesai) },
-          tanggalSelesai: { $gt: new Date(tanggalMulai) }
-        }
-      ]
+      tanggalMulai: { $lt: range.end },
+      tanggalSelesai: { $gt: range.start },
+      ...activeBookingFilter(),
     });
-
     if (existingBookings.length > 0) {
       return res.status(400).json({ error: "Tour Guide sudah dibooking di tanggal tersebut" });
     }
 
-    // Step 2: lanjut Midtrans
-    const parameter = {
-      transaction_details: {
-        order_id: orderId,
-        gross_amount: totalHarga,
-      },
-      customer_details: {
-        first_name: req.user.name || "User",
-        email: req.user.email || "user@example.com",
-      },
-    };
-
-    const midtransResponse = await snap.createTransaction(parameter);
+    // Step 2: hitung total harga di server
+    const totalHarga = Math.round(item.harga * range.days);
+    if (!(totalHarga > 0)) {
+      return res.status(400).json({ error: "Harga Tour Guide belum tersedia" });
+    }
 
     // Step 3: simpan booking
     const booking = await Booking.create({
       user: req.user.id,
       tourGuide,
-      tanggalMulai,
-      tanggalSelesai,
+      tanggalMulai: range.start,
+      tanggalSelesai: range.end,
       lokasiJemput,
       totalHarga,
-      payment_id: orderId,
       status_pembayaran: "pending",
     });
 
-    res.status(201).json({
-      booking,
-      payment: midtransResponse,
+    // Step 4: buat halaman pembayaran iPaymu
+    const redirect_url = await startPayment(booking, "TG", {
+      product: item.name,
+      description: `${range.days} hari`,
+      amount: totalHarga,
+      user: req.user,
     });
+    if (!redirect_url) {
+      return res.status(502).json({ error: PAYMENT_FAILED });
+    }
+
+    res.status(201).json({ booking, payment: { redirect_url } });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error("❌ Error in createBooking:", err);
+    res.status(500).json({ error: "Gagal membuat pesanan" });
   }
 };
 
