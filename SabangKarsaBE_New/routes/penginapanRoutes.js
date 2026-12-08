@@ -7,7 +7,7 @@ const {
   deletePenginapan,
 } = require("../controllers/penginapanController");
 
-const { verifyToken } = require("../middleware/auth");
+const { verifyToken, verifySeller, verifySellerUpload } = require("../middleware/auth");
 const upload = require("../middleware/uploadPenginapan");
 
 const router = express.Router();
@@ -133,7 +133,7 @@ router.get("/:id", getPenginapanById);
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, upload.single("gambar"), createPenginapan);
+router.post("/", verifyToken, verifySeller, upload.single("gambar"), createPenginapan);
 
 /**
  * @swagger
@@ -202,7 +202,7 @@ router.post("/", verifyToken, upload.single("gambar"), createPenginapan);
  *       404:
  *         description: Penginapan tidak ditemukan
  */
-router.put("/:id", verifyToken, upload.single("gambar"), updatePenginapan);
+router.put("/:id", verifyToken, verifySellerUpload, upload.single("gambar"), updatePenginapan);
 
 /**
  * @swagger

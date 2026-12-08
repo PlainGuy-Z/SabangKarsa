@@ -1,6 +1,6 @@
 const express = require("express");
 const { createTourGuide, getAllTourGuides, getTourGuideById, updateTourGuide, deleteTourGuide } = require("../controllers/tourGuideController");
-const { verifyToken } = require("../middleware/auth");
+const { verifyToken, verifySeller } = require("../middleware/auth");
 const upload = require("../middleware/uploadTourGuide"); // multer config
 
 const router = express.Router();
@@ -61,7 +61,7 @@ const router = express.Router();
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, upload.single("foto"), createTourGuide);
+router.post("/", verifyToken, verifySeller, upload.single("foto"), createTourGuide);
 
 /**
  * @swagger
@@ -155,7 +155,7 @@ router.get("/:id", getTourGuideById);
  *       404:
  *         description: Tour Guide tidak ditemukan
  */
-router.put("/:id", verifyToken, upload.single("gambar"), updateTourGuide);
+router.put("/:id", verifyToken, verifySeller, upload.single("gambar"), updateTourGuide);
 
 /**
  * @swagger

@@ -59,24 +59,21 @@ exports.updatePenginapan = async (req, res) => {
         delete req.body.jumlah_review;
       }
       Object.assign(penginapan, req.body);
+      if (req.file) penginapan.gambar = req.file.path;
     }
-    // Kalau user biasa => boleh update hanya kolom tertentu, misalnya add_review
+    // Pengguna lain hanya boleh memberi rating 1 sampai 5
     else if (req.body.add_review) {
-      // Contoh logika: update rating dan jumlah_review
       const newRating = req.body.add_review.rating;
-      const userId = req.user.id;
-
-      // Misalnya: tambahkan ke array review / hitung rata-rata baru
-      // (kode sesuai schema kamu, ini hanya contoh sederhana)
+      if (!Number.isInteger(newRating) || newRating < 1 || newRating > 5) {
+        return res.status(400).json({ error: "Rating harus 1 sampai 5" });
+      }
       penginapan.jumlah_review += 1;
-      penginapan.rating = 
+      penginapan.rating =
         (penginapan.rating * (penginapan.jumlah_review - 1) + newRating) / penginapan.jumlah_review;
     }
     else {
       return res.status(403).json({ error: "Akses ditolak" });
     }
-
-    if (req.file) penginapan.gambar = req.file.path;
 
     await penginapan.save();
     res.json(penginapan);

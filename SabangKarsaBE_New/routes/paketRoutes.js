@@ -7,7 +7,7 @@ const {
   deletePaket
 } = require("../controllers/paketController");
 
-const { verifyToken } = require("../middleware/auth");
+const { verifyToken, verifySeller } = require("../middleware/auth");
 const upload = require("../middleware/uploadPaket"); // pakai upload cloudinary
 
 const router = express.Router();
@@ -104,7 +104,7 @@ router.get("/:id", getPaketById);
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, upload.single("gambar"), createPaket);
+router.post("/", verifyToken, verifySeller, upload.single("gambar"), createPaket);
 
 /**
  * @swagger
@@ -147,7 +147,7 @@ router.post("/", verifyToken, upload.single("gambar"), createPaket);
  *       404:
  *         description: Paket wisata tidak ditemukan
  */
-router.put("/:id", verifyToken, upload.single("gambar"), updatePaket);
+router.put("/:id", verifyToken, verifySeller, upload.single("gambar"), updatePaket);
 
 /**
  * @swagger

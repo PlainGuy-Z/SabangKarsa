@@ -7,7 +7,7 @@ const {
   deleteRental
 } = require("../controllers/rentalController");
 
-const { verifyToken } = require("../middleware/auth");
+const { verifyToken, verifySeller } = require("../middleware/auth");
 const upload = require("../middleware/upload");
 
 const router = express.Router();
@@ -113,7 +113,7 @@ router.get("/:id", getRentalById);
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, upload.single("gambar"), createRental);
+router.post("/", verifyToken, verifySeller, upload.single("gambar"), createRental);
 
 /**
  * @swagger
@@ -162,7 +162,7 @@ router.post("/", verifyToken, upload.single("gambar"), createRental);
  *       404:
  *         description: Rental tidak ditemukan
  */
-router.put("/:id", verifyToken, upload.single("gambar"), updateRental);
+router.put("/:id", verifyToken, verifySeller, upload.single("gambar"), updateRental);
 
 /**
  * @swagger
