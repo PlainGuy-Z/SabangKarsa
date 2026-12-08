@@ -27,4 +27,4 @@ const activeBookingFilter = (now = new Date()) => ({
   ],
 });
 
-module.exports = { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter };
+module.exports = { DAY_MS, isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter };

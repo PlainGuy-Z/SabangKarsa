@@ -3,6 +3,7 @@ const Rental = require("../models/Rental");
 const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
+const { reserve, ReserveError } = require("../utils/reserve");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -20,31 +21,32 @@ exports.createBooking = async (req, res) => {
       return res.status(404).json({ error: "Rental tidak ditemukan" });
     }
 
-    // Step 1: cek apakah sudah dibooking di tanggal yang overlap
-    const existingBookings = await BookingRental.find({
-      rental,
-      tanggalMulai: { $lt: range.end },
-      tanggalSelesai: { $gt: range.start },
-      ...activeBookingFilter(),
-    });
-    if (existingBookings.length > 0) {
-      return res.status(400).json({ error: "Rental sudah dibooking di tanggal tersebut" });
-    }
-
-    // Step 2: hitung total harga di server
+    // Step 1: hitung total harga di server
     const totalHarga = Math.round(item.harga * range.days);
     if (!(totalHarga > 0)) {
       return res.status(400).json({ error: "Harga Rental belum tersedia" });
     }
 
-    // Step 3: simpan booking
-    const booking = await BookingRental.create({
-      user: req.user.id,
-      rental,
-      tanggalMulai: range.start,
-      tanggalSelesai: range.end,
-      totalHarga,
-      status_pembayaran: "pending",
+    // Step 2-3: cek tanggal lalu simpan, terkunci agar tidak bisa disalip
+    const booking = await reserve({ userId: req.user.id, itemId: rental }, async () => {
+      const existingBookings = await BookingRental.find({
+        rental,
+        tanggalMulai: { $lt: range.end },
+        tanggalSelesai: { $gt: range.start },
+        ...activeBookingFilter(),
+      });
+      if (existingBookings.length > 0) {
+        throw new ReserveError(400, "Rental sudah dibooking di tanggal tersebut");
+      }
+
+      return BookingRental.create({
+        user: req.user.id,
+        rental,
+        tanggalMulai: range.start,
+        tanggalSelesai: range.end,
+        totalHarga,
+        status_pembayaran: "pending",
+      });
     });
 
     // Step 4: buat halaman pembayaran iPaymu
@@ -60,6 +62,9 @@ exports.createBooking = async (req, res) => {
 
     res.status(201).json({ booking, payment: { redirect_url } });
   } catch (err) {
+    if (err instanceof ReserveError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error("❌ Error in createBooking:", err);
     res.status(500).json({ error: "Gagal membuat pesanan" });
   }

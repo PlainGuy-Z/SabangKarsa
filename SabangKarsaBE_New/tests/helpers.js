@@ -71,4 +71,25 @@ const paymentPage = () => ({
   payload: { Status: 200, Data: { SessionID: "SESSION-1", Url: "https://sandbox.ipaymu.com/payment/SESSION-1" } },
 });
 
-module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage };
+// Kunci pemesanan di memori, meniru _id unik MongoDB.
+function fakeLocks(t) {
+  const Lock = require("../models/Lock");
+  const locks = new Map();
+  t.mock.method(Lock, "create", async ({ _id, owner }) => {
+    if (locks.has(_id)) throw Object.assign(new Error("duplikat"), { code: 11000 });
+    locks.set(_id, owner);
+  });
+  t.mock.method(Lock, "deleteOne", async ({ _id, owner }) => {
+    // Tanpa owner berarti pembersihan kunci basi; kunci tiruan tidak pernah basi.
+    if (owner && locks.get(_id) === owner) locks.delete(_id);
+  });
+  return locks;
+}
+
+function fakePendingCount(t, perType) {
+  for (const name of ["Booking", "BookingRental", "BookingTourGuide"]) {
+    t.mock.method(require(`../models/${name}`), "countDocuments", async () => perType);
+  }
+}
+
+module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount };

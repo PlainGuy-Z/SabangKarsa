@@ -1,6 +1,6 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve, fakeIpaymu, paymentPage } = require("./helpers");
+const { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount } = require("./helpers");
 
 const Penginapan = require("../models/Penginapan");
 const Booking = require("../models/Booking");
@@ -64,6 +64,8 @@ const KINDS = [
 
 function fakeDatabase(t, kind, { existing = [], product = kind.product } = {}) {
   const log = { created: [], deleted: 0, saved: [], filters: [] };
+  fakeLocks(t);
+  fakePendingCount(t, 0);
   t.mock.method(kind.Product, "findById", async () => product);
   t.mock.method(kind.Model, "find", async (filter) => {
     log.filters.push(filter);

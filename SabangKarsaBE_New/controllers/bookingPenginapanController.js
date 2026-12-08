@@ -3,6 +3,7 @@ const Penginapan = require("../models/Penginapan");
 const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
+const { reserve, ReserveError } = require("../utils/reserve");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -29,34 +30,35 @@ exports.createBooking = async (req, res) => {
       return res.status(404).json({ error: "Penginapan tidak ditemukan" });
     }
 
-    // Step 1: Cari booking lain yang overlap
-    const overlappingBookings = await Booking.find({
-      penginapan,
-      check_in_date: { $lt: range.end },
-      check_out_date: { $gt: range.start },
-      ...activeBookingFilter(),
-    });
-
-    const totalKamarTerbooking = overlappingBookings.reduce((sum, b) => sum + b.jumlah_kamar, 0);
-    if (totalKamarTerbooking + jumlah_kamar > penginapanData.jumlahKamarTersedia) {
-      return res.status(400).json({ error: "Kamar tidak tersedia pada tanggal tersebut" });
-    }
-
-    // Step 2: Hitung total harga di server
+    // Step 1: Hitung total harga di server
     const total_harga = Math.round(penginapanData.hargaPerMalam * range.days * jumlah_kamar);
     if (!(total_harga > 0)) {
       return res.status(400).json({ error: "Harga penginapan belum tersedia" });
     }
 
-    // Step 3: Buat booking di DB
-    const booking = await Booking.create({
-      user: req.user.id,
-      penginapan,
-      check_in_date: range.start,
-      check_out_date: range.end,
-      jumlah_kamar,
-      total_harga,
-      status_pembayaran: "pending",
+    // Step 2-3: Cek kamar lalu simpan, terkunci agar tidak bisa disalip
+    const booking = await reserve({ userId: req.user.id, itemId: penginapan }, async () => {
+      const overlappingBookings = await Booking.find({
+        penginapan,
+        check_in_date: { $lt: range.end },
+        check_out_date: { $gt: range.start },
+        ...activeBookingFilter(),
+      });
+
+      const totalKamarTerbooking = overlappingBookings.reduce((sum, b) => sum + b.jumlah_kamar, 0);
+      if (totalKamarTerbooking + jumlah_kamar > penginapanData.jumlahKamarTersedia) {
+        throw new ReserveError(400, "Kamar tidak tersedia pada tanggal tersebut");
+      }
+
+      return Booking.create({
+        user: req.user.id,
+        penginapan,
+        check_in_date: range.start,
+        check_out_date: range.end,
+        jumlah_kamar,
+        total_harga,
+        status_pembayaran: "pending",
+      });
     });
 
     // Step 4: Buat halaman pembayaran iPaymu
@@ -77,6 +79,9 @@ exports.createBooking = async (req, res) => {
       payment_url,
     });
   } catch (err) {
+    if (err instanceof ReserveError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error("❌ Error in createBooking:", err);
     res.status(500).json({ error: "Gagal membuat pesanan" });
   }
