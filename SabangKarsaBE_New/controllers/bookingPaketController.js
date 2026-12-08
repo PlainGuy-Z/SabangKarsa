@@ -1,21 +1,32 @@
 const BookingPaket = require("../models/BookingPaket");
+const PaketWisata = require("../models/PaketWisata");
+const { isObjectId, parsePositiveInteger } = require("../utils/booking");
 
 exports.createBooking = async (req, res) => {
   try {
-    const { paket, tanggal, jumlahOrang, totalHarga, penyedia } = req.body;
+    const { paket, tanggal } = req.body;
+    const jumlahOrang = parsePositiveInteger(req.body.jumlahOrang);
+    if (!isObjectId(paket) || !jumlahOrang || typeof tanggal !== "string" || Number.isNaN(Date.parse(tanggal))) {
+      return res.status(400).json({ error: "Data pesanan tidak valid" });
+    }
 
+    const item = await PaketWisata.findById(paket);
+    if (!item) return res.status(404).json({ error: "Paket tidak ditemukan" });
+
+    // Nama, harga, dan penyedia diambil dari data paket, bukan dari pembeli.
     const booking = await BookingPaket.create({
       user: req.user.id,
-      paket,
+      paket: item.nama,
       tanggal,
       jumlahOrang,
-      totalHarga,
-      penyedia
+      totalHarga: Math.round(item.hargaPerOrang * jumlahOrang),
+      penyedia: item.penyedia,
     });
 
     res.status(201).json(booking);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("Error di createBooking paket:", err.message);
+    res.status(500).json({ error: "Gagal membuat pesanan" });
   }
 };
 

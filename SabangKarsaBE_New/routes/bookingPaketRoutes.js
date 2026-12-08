@@ -35,20 +35,15 @@ module.exports = router;
  *               - paket
  *               - tanggal
  *               - jumlahOrang
- *               - totalHarga
- *               - penyedia
  *             properties:
  *               paket:
  *                 type: string
+ *                 description: ID paket wisata
  *               tanggal:
  *                 type: string
  *                 format: date
  *               jumlahOrang:
  *                 type: number
- *               totalHarga:
- *                 type: number
- *               penyedia:
- *                 type: string
  *     responses:
  *       201:
  *         description: Booking berhasil dibuat
