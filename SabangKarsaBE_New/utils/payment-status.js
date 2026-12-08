@@ -18,8 +18,12 @@ const REFUNDED = 3;
 const sameSession = (a, b) => Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
 
 // Catatan untuk diperiksa manusia; tampil di /api/admin/pembayaran-bermasalah.
+// Notifikasi yang berulang tidak membuka lagi catatan yang sudah ditutup admin.
 async function flag(Model, filter, reason) {
-  const result = await Model.updateOne(filter, { perlu_tinjauan: reason });
+  const result = await Model.updateOne(
+    { ...filter, perlu_tinjauan: { $ne: reason } },
+    { perlu_tinjauan: reason, tinjauan_selesai: null }
+  );
   if (result.matchedCount) console.warn(`Pesanan ${filter._id} perlu dicek manual: ${reason}`);
 }
 

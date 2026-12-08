@@ -325,6 +325,18 @@ test("dibatalkan pembeli lalu tetap dibayar: tetap batal dan masuk daftar admin"
   assert.equal(list.body.penginapan[0].user.email, "p@a.test");
   assert.doesNotMatch(JSON.stringify(list.body), /hash|password/);
 
+  assert.ok(list.body.penginapan[0].penginapan.nama, "nama layanan ikut");
+
+  // Ditutup admin: hilang dari daftar, dan notifikasi yang berulang tidak memunculkannya lagi.
+  const closed = await admin("PUT", `/pembayaran-bermasalah/penginapan/${booking._id}/selesai`, {
+    token,
+    body: { alasan: saved.perlu_tinjauan },
+  });
+  assert.equal(closed.status, 200);
+  await notify(booking, "PNG");
+  assert.equal((await admin("GET", "/pembayaran-bermasalah", { token })).body.penginapan.length, 0);
+  assert.equal((await Booking.findById(booking._id)).status_pembayaran, "cancelled");
+
   // Dicabut: token lama yang sama langsung tidak berlaku.
   await User.updateOne({ _id: boss._id }, { role: "buyer" });
   assert.equal((await admin("GET", "/pembayaran-bermasalah", { token })).status, 403);

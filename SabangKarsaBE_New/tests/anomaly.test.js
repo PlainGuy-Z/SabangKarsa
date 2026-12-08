@@ -37,7 +37,8 @@ function fakeStore(t, Model, { status = "pending", others = [] } = {}) {
   t.mock.method(Model, "updateOne", async (filter, update) => {
     const wanted = filter.status_pembayaran;
     const matches = !wanted || (wanted.$in ? wanted.$in.includes(doc.status_pembayaran) : wanted === doc.status_pembayaran);
-    if (!matches) return { matchedCount: 0, modifiedCount: 0 };
+    const seen = filter.perlu_tinjauan && filter.perlu_tinjauan.$ne === doc.perlu_tinjauan;
+    if (!matches || seen) return { matchedCount: 0, modifiedCount: 0 };
     Object.assign(doc, update);
     return { matchedCount: 1, modifiedCount: 1 };
   });
@@ -202,5 +203,100 @@ test("hanya admin yang bisa melihat daftar pembayaran bermasalah", async (t) => 
 
   assert.equal(res.status, 200);
   assert.deepEqual(res.body, { penginapan: [{ _id: "a", perlu_tinjauan: "x" }], rental: [], tourGuide: [] });
-  assert.deepEqual(filters[0], { perlu_tinjauan: { $ne: null } });
+  assert.deepEqual(filters[0], { perlu_tinjauan: { $ne: null }, tinjauan_selesai: null });
+});
+
+test("daftar memuat pembeli dan nama layanannya", async (t) => {
+  const asked = [];
+  for (const Model of [Booking, BookingRental, BookingTourGuide]) {
+    t.mock.method(Model, "find", () => ({
+      populate: async (paths) => {
+        asked.push(paths.map((p) => `${p.path}:${p.select}`));
+        return [];
+      },
+    }));
+  }
+  fakeAccount(t, "admin");
+  const call = await serve(t, "/admin", require("../routes/adminUserRoutes"));
+
+  await call("GET", "/pembayaran-bermasalah", { token: tokenFor({ role: "admin" }) });
+
+  assert.deepEqual(asked, [
+    ["user:name email no_hp", "penginapan:nama"],
+    ["user:name email no_hp", "rental:name"],
+    ["user:name email no_hp", "tourGuide:name"],
+  ]);
+});
+
+test("catatan yang sudah ditutup tidak muncul lagi karena notifikasi berulang", async (t) => {
+  const { doc } = fakeStore(t, BookingRental, { status: "cancelled" });
+  await applyStatus(asRental, paid);
+  doc.tinjauan_selesai = new Date();
+
+  await applyStatus(asRental, paid);
+
+  assert.ok(doc.tinjauan_selesai, "tetap tertutup");
+});
+
+test("alasan baru membuka kembali pesanan yang sudah ditutup", async (t) => {
+  const { doc } = fakeStore(t, BookingRental, { status: "cancelled" });
+  await applyStatus(asRental, paid);
+  doc.tinjauan_selesai = new Date();
+
+  await applyStatus(asRental, { Status: 3, Amount: 100000 });
+
+  assert.match(doc.perlu_tinjauan, /refund/i);
+  assert.equal(doc.tinjauan_selesai, null);
+});
+
+async function resolveApi(t, matched = 1) {
+  const writes = [];
+  for (const Model of [Booking, BookingRental, BookingTourGuide]) {
+    t.mock.method(Model, "updateOne", async (filter, update) => {
+      writes.push({ model: Model.modelName, filter, update });
+      return { matchedCount: matched };
+    });
+  }
+  fakeAccount(t, "admin");
+  const call = await serve(t, "/admin", require("../routes/adminUserRoutes"));
+  const resolve = (kind, id, body = { alasan: "x" }, token = tokenFor({ role: "admin" })) =>
+    call("PUT", `/pembayaran-bermasalah/${kind}/${id}/selesai`, { token, body });
+  return { resolve, writes };
+}
+
+test("admin menutup catatan tanpa mengubah status pembayaran", async (t) => {
+  const { resolve, writes } = await resolveApi(t);
+
+  for (const kind of ["penginapan", "rental", "tourGuide"]) {
+    assert.equal((await resolve(kind, ID)).status, 200, kind);
+  }
+
+  assert.deepEqual(writes.map((w) => w.model), ["Booking", "BookingRental", "BookingTourGuide"]);
+  assert.deepEqual(writes[0].filter, { _id: ID, perlu_tinjauan: "x", tinjauan_selesai: null });
+  assert.deepEqual(Object.keys(writes[0].update), ["tinjauan_selesai"]);
+  assert.ok(writes[0].update.tinjauan_selesai instanceof Date);
+});
+
+test("catatan yang sudah berubah sejak dibaca tidak ikut ditutup", async (t) => {
+  const { resolve } = await resolveApi(t, 0);
+
+  assert.equal((await resolve("rental", ID)).status, 409);
+});
+
+test("menutup catatan menolak selain admin dan masukan yang tidak sah", async (t) => {
+  const { resolve, writes } = await resolveApi(t);
+
+  assert.equal((await resolve("rental", ID, { alasan: "x" }, tokenFor({ role: "seller" }))).status, 403);
+  assert.equal((await resolve("paket", ID)).status, 400);
+  assert.equal((await resolve("constructor", ID)).status, 400);
+  assert.equal((await resolve("rental", "abc")).status, 400);
+  assert.equal((await resolve("rental", ID, {})).status, 400);
+  assert.equal((await resolve("rental", ID, { alasan: { $ne: null } })).status, 400);
+  assert.equal(writes.length, 0);
+});
+
+test("ketiga jenis pesanan menyimpan kapan catatannya ditutup", () => {
+  for (const Model of [Booking, BookingRental, BookingTourGuide]) {
+    assert.equal(Model.schema.paths.tinjauan_selesai?.instance, "Date", Model.modelName);
+  }
 });

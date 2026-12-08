@@ -25,6 +25,7 @@ const bookingRentalSchema = new mongoose.Schema({
   },
   payment_id: { type: String },// ID sesi pembayaran iPaymu
   perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
+  tinjauan_selesai: Date, // kapan admin menutup catatannya
   ip_tag: { type: String, select: false }, // hanya diisi bila batas per IP dinyalakan
   status_pembayaran: {
     type: String,

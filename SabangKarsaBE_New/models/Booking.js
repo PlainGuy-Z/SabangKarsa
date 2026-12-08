@@ -14,6 +14,7 @@ const bookingSchema = new mongoose.Schema({
   },
   payment_id: String,
   perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
+  tinjauan_selesai: Date, // kapan admin menutup catatannya
   ip_tag: { type: String, select: false }, // hanya diisi bila batas per IP dinyalakan
 }, { timestamps: true });
 

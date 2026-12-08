@@ -3,7 +3,7 @@ const router = express.Router();
 const {verifyToken} = require("../middleware/auth");
 const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi, openDocument } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
-const { listFlaggedPayments } = require("../controllers/flaggedPaymentController");
+const { listFlaggedPayments, resolveFlaggedPayment } = require("../controllers/flaggedPaymentController");
 
 
 /**
@@ -79,5 +79,6 @@ router.get("/ip", verifyToken, verifyAdmin, (req, res) => {
 
 // Pembayaran yang perlu diperiksa atau direfund secara manual.
 router.get("/pembayaran-bermasalah", verifyToken, verifyAdmin, listFlaggedPayments);
+router.put("/pembayaran-bermasalah/:jenis/:id/selesai", verifyToken, verifyAdmin, resolveFlaggedPayment);
 
 module.exports = router;

@@ -129,7 +129,7 @@ test("pembayaran kurang dari total pesanan tidak melunasi", async (t) => {
   const res = await notify(t, callback());
 
   assert.equal(res.status, 200);
-  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan"]], "status tidak boleh berubah");
+  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan", "tinjauan_selesai"]], "status tidak boleh berubah");
 });
 
 test("referensi dari iPaymu yang dipakai, bukan dari isi notifikasi", async (t) => {

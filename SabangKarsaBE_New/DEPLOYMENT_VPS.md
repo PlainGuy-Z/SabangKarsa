@@ -192,7 +192,7 @@ ufw status
 3. Untuk production, daftarkan IP statis server dan domain di dashboard iPaymu
 4. `PAYMENT_EXPIRY_HOURS` mengatur batas bayar sekaligus lama tanggal ditahan (bawaan 2 jam)
 5. Bila server bisa tertidur, pasang cron atau pemantau yang membuka `/api/payments/ipaymu/reconcile` tiap 10 menit
-6. Periksa berkala `/api/admin/pembayaran-bermasalah` (masuk sebagai admin): pembayaran kurang, telat, bentrok, atau refund
+6. Periksa berkala bagian "Pembayaran perlu diperiksa" di `/admin/dashboard`: pembayaran kurang, telat, bentrok, atau refund. "Tandai selesai" hanya menutup catatan; pengembalian uang dilakukan sendiri di dashboard iPaymu
 
 ### 12. Setelah deploy
 1. Isi `SMTP_*` di `.env` agar verifikasi email aktif

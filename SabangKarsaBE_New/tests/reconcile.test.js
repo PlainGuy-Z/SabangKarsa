@@ -70,7 +70,7 @@ test("nominal yang kurang tetap tidak melunasi", async (t) => {
 
   await reconcilePayments();
 
-  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan"]], "status tidak boleh berubah");
+  assert.deepEqual(updates.map((u) => Object.keys(u.update)), [["perlu_tinjauan", "tinjauan_selesai"]], "status tidak boleh berubah");
 });
 
 test("transaksi yang belum berhasil atau milik pesanan lain diabaikan", async (t) => {
