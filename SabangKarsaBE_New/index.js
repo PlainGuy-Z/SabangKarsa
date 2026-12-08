@@ -6,6 +6,7 @@ const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./swagger/swagger");
 dotenv.config();
 
+const ipaymu = require("./utils/ipaymu");
 const authRoutes = require("./routes/authRoutes");
 const rentalRoutes = require("./routes/rentalRoutes");
 const bookingRentalRoutes = require("./routes/bookingRentalRoutes");
@@ -147,6 +148,9 @@ const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
+  if (ipaymu.isSandbox()) {
+    console.warn("⚠️ iPaymu SANDBOX aktif: pesanan bisa tampil lunas tanpa uang sungguhan.");
+  }
 });
 
 const { startReconciler } = require("./utils/reconcile");

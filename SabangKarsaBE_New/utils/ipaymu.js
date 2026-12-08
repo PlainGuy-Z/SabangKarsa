@@ -1,11 +1,12 @@
 const crypto = require("crypto");
 
 // Klien iPaymu API v2 (redirect payment).
-const SANDBOX_URL = "https://sandbox.ipaymu.com/api/v2";
 const INTEGER_FIELDS = ["trx_id", "status_code", "transaction_status_code", "paid_off"];
 
-const isConfigured = () =>
-  ["IPAYMU_VA", "IPAYMU_API_KEY", "IPAYMU_NOTIFY_URL", "FRONTEND_URL"].every((name) => Boolean(process.env[name]));
+// Alamat API wajib diisi: server produksi tidak boleh diam-diam memakai sandbox.
+const REQUIRED = ["IPAYMU_VA", "IPAYMU_API_KEY", "IPAYMU_BASE_URL", "IPAYMU_NOTIFY_URL", "FRONTEND_URL"];
+const isConfigured = () => REQUIRED.every((name) => Boolean(process.env[name]));
+const isSandbox = () => /sandbox/i.test(process.env.IPAYMU_BASE_URL || "");
 
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const hmac = (data, key) => crypto.createHmac("sha256", key).update(data).digest("hex");
@@ -16,7 +17,7 @@ const timestamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14)
 async function request(path, payload) {
   const { IPAYMU_VA: va, IPAYMU_API_KEY: apiKey } = process.env;
   const body = JSON.stringify(payload);
-  const response = await fetch(`${process.env.IPAYMU_BASE_URL || SANDBOX_URL}${path}`, {
+  const response = await fetch(`${process.env.IPAYMU_BASE_URL}${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -78,19 +79,32 @@ function normalizeCallbackValue(key, value) {
   return String(value);
 }
 
-// Callback ditandatangani dengan nomor VA, bukan API key.
+// Dua cara urut yang ada di dokumentasi iPaymu: contoh JavaScript dan PHP (ksort).
+const SORTERS = [(a, b) => a.localeCompare(b), (a, b) => (a < b ? -1 : a > b ? 1 : 0)];
+// PHP json_encode menulis huruf non-ASCII sebagai \uXXXX.
+const escapeUnicode = (json) =>
+  json.replace(/[\u0080-\uffff]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+// Callback ditandatangani dengan nomor VA, bukan API key. Status pesanan tetap
+// diambil dari Cek Transaksi; tanda tangan hanya saringan pertama.
 function verifyCallbackSignature(body, signature) {
   const va = process.env.IPAYMU_VA;
   if (!va || typeof signature !== "string" || !/^[0-9a-f]{64}$/i.test(signature)) return false;
 
   const source = { additional_info: undefined, ...body };
   delete source.signature;
-  const sorted = {};
-  for (const key of Object.keys(source).sort((a, b) => a.localeCompare(b))) {
-    sorted[key] = normalizeCallbackValue(key, source[key]);
-  }
-  const expected = hmac(JSON.stringify(sorted).replace(/\//g, "\\/"), va);
-  return crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(signature, "hex"));
+  const given = Buffer.from(signature, "hex");
+
+  return SORTERS.some((sorter) => {
+    const sorted = {};
+    for (const key of Object.keys(source).sort(sorter)) {
+      sorted[key] = normalizeCallbackValue(key, source[key]);
+    }
+    const json = JSON.stringify(sorted).replace(/\//g, "\\/");
+    return [json, escapeUnicode(json)].some((candidate) =>
+      crypto.timingSafeEqual(Buffer.from(hmac(candidate, va), "hex"), given)
+    );
+  });
 }
 
-module.exports = { isConfigured, createPayment, checkTransaction, transactionHistory, verifyCallbackSignature };
+module.exports = { isConfigured, isSandbox, createPayment, checkTransaction, transactionHistory, verifyCallbackSignature };

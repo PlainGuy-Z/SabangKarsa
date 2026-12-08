@@ -8,6 +8,7 @@ const ENV = {
   IPAYMU_API_KEY: "SANDBOX-TEST-KEY",
   IPAYMU_NOTIFY_URL: "https://example.test/api/payments/ipaymu/notify",
   FRONTEND_URL: "https://example.test",
+  IPAYMU_BASE_URL: "https://sandbox.ipaymu.com/api/v2",
 };
 const originalEnv = { ...process.env };
 const originalFetch = global.fetch;
@@ -25,7 +26,6 @@ function fakeFetch(status, payload) {
 
 beforeEach(() => {
   Object.assign(process.env, ENV);
-  delete process.env.IPAYMU_BASE_URL;
   calls = [];
 });
 
@@ -138,4 +138,25 @@ test("verifyCallbackSignature rejects missing or malformed signatures", () => {
 test("verifyCallbackSignature rejects everything when the VA is not configured", () => {
   delete process.env.IPAYMU_VA;
   assert.equal(ipaymu.verifyCallbackSignature(CALLBACK, hmac(CANONICAL, "")), false);
+});
+
+// Contoh callback iPaymu memuat reference_id dan referenceId sekaligus. Urutan keduanya
+// berbeda antara contoh JavaScript (localeCompare) dan PHP (ksort, urutan byte).
+const BOTH_KEYS = { trx_id: "1", reference_id: "PNG-1", referenceId: "PNG-1", buyer_name: "Sitié" };
+
+test("verifyCallbackSignature menerima urutan kunci cara PHP maupun cara JavaScript", () => {
+  const javascript =
+    '{"additional_info":[],"buyer_name":"Sitié","reference_id":"PNG-1","referenceId":"PNG-1","trx_id":1}';
+  const php =
+    '{"additional_info":[],"buyer_name":"Siti\\u00e9","referenceId":"PNG-1","reference_id":"PNG-1","trx_id":1}';
+
+  for (const canonical of [javascript, php]) {
+    assert.equal(ipaymu.verifyCallbackSignature(BOTH_KEYS, hmac(canonical, ENV.IPAYMU_VA)), true, canonical);
+    assert.equal(ipaymu.verifyCallbackSignature(BOTH_KEYS, hmac(canonical, "bukan-va")), false);
+  }
+});
+
+test("isConfigured mewajibkan alamat API dipilih dengan sengaja", () => {
+  delete process.env.IPAYMU_BASE_URL;
+  assert.equal(ipaymu.isConfigured(), false);
 });

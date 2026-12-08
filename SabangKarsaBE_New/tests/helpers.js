@@ -16,6 +16,7 @@ Object.assign(process.env, {
   IPAYMU_API_KEY: "SANDBOX-TEST-KEY",
   IPAYMU_NOTIFY_URL: "https://example.test/api/payments/ipaymu/notify",
   FRONTEND_URL: "https://example.test",
+  IPAYMU_BASE_URL: "https://sandbox.ipaymu.com/api/v2",
 });
 
 const realFetch = global.fetch;
