@@ -71,6 +71,36 @@ test("transaksi escrow yang sudah dibayar (status 7) melunasi pesanan", async (t
   assert.deepEqual(updates.map((u) => u.update), [{ status_pembayaran: "paid" }]);
 });
 
+test("pembayaran ganda yang notifikasinya hilang tetap ketahuan", async (t) => {
+  const lunas = { ...booking, status_pembayaran: "paid", trx_id: "111" };
+  const updates = fakeUnpaid(t, [lunas]);
+  // Seperti database asli: filter "masih pending/gagal" tidak cocok dengan pesanan lunas.
+  t.mock.method(Booking, "updateOne", async (filter, update) => {
+    updates.push({ filter, update });
+    const matched = filter.status_pembayaran?.$in ? 0 : 1;
+    return { matchedCount: matched, modifiedCount: matched };
+  });
+  t.mock.method(console, "warn", () => {});
+  const sent = fakeHistory(t, [{ TransactionId: 222, ReferenceId: `PNG-${ID}`, Status: 1 }], { TransactionId: 222 });
+
+  await reconcilePayments();
+
+  assert.deepEqual(sent[1].body, { transactionId: "222" });
+  assert.ok(updates.some((u) => /lebih dari sekali/.test(u.update.perlu_tinjauan || "")));
+});
+
+test("pesanan lunas tidak dicek ulang untuk transaksinya sendiri, juga pesanan lama tanpa catatan transaksi", async (t) => {
+  for (const trx_id of ["111", undefined]) {
+    const updates = fakeUnpaid(t, [{ ...booking, status_pembayaran: "paid", trx_id }]);
+    const sent = fakeHistory(t, [{ TransactionId: 111, ReferenceId: `PNG-${ID}`, Status: 1 }]);
+
+    await reconcilePayments();
+
+    assert.equal(sent.filter((c) => c.url.endsWith("/transaction")).length, 0, String(trx_id));
+    assert.equal(updates.length, 0);
+  }
+});
+
 test("riwayat tanpa referensi dicocokkan lewat ID sesi", async (t) => {
   const updates = fakeUnpaid(t, [booking]);
   fakeHistory(t, [{ TransactionId: 4719, ReferenceId: null, Status: 6 }], { ReferenceId: null });

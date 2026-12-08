@@ -53,12 +53,18 @@ async function applyStatus(found, transaction) {
       return;
     }
     // Pesanan yang sudah dibatalkan tidak dihidupkan lagi.
+    const trx = transaction.TransactionId ? String(transaction.TransactionId) : null;
     const result = await Model.updateOne(
       { _id: booking._id, status_pembayaran: { $in: ["pending", "failed"] } },
-      { status_pembayaran: "paid" }
+      { status_pembayaran: "paid", ...(trx && { trx_id: trx }) }
     );
     if (!result.modifiedCount) {
       await flag(Model, { _id: booking._id, status_pembayaran: "cancelled" }, "Dibayar setelah pesanan dibatalkan");
+      // Satu pesanan bisa punya beberapa transaksi (misalnya pembeli ganti metode lalu membayar keduanya).
+      if (trx) {
+        const other = { _id: booking._id, status_pembayaran: "paid", trx_id: { $exists: true, $ne: trx } };
+        await flag(Model, other, `Dibayar lebih dari sekali: transaksi tambahan ${trx}`);
+      }
     } else if (await isOverbooked(found)) {
       await flag(Model, { _id: booking._id }, "Jadwal bentrok dengan pesanan lunas lain");
     }

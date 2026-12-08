@@ -10,25 +10,30 @@ const MIN_GAP_MS = 60 * 1000;
 
 const day = (date) => date.toISOString().slice(0, 10);
 
-async function unpaidBookings(since) {
-  const unpaid = new Map(); // referensi (huruf kecil) -> pesanan
+// Yang belum lunas, ditambah yang sudah lunas untuk mencari pembayaran ganda.
+async function bookingsToCheck(since) {
+  const wanted = new Map(); // referensi (huruf kecil) -> pesanan
   for (const [prefix, type] of Object.entries(BOOKING_TYPES)) {
     const list = await type.Model.find({
-      status_pembayaran: { $in: ["pending", "failed", "cancelled"] },
+      status_pembayaran: { $in: ["pending", "failed", "cancelled", "paid"] },
       perlu_tinjauan: null,
       createdAt: { $gte: since },
     });
-    for (const booking of list) unpaid.set(`${prefix}-${booking._id}`.toLowerCase(), { ...type, booking });
+    for (const booking of list) {
+      // Tanpa catatan transaksinya, pembayaran ganda tidak bisa dibedakan.
+      if (booking.status_pembayaran === "paid" && !booking.trx_id) continue;
+      wanted.set(`${prefix}-${booking._id}`.toLowerCase(), { ...type, booking });
+    }
   }
-  return unpaid;
+  return wanted;
 }
 
 async function reconcilePayments() {
   if (!ipaymu.isConfigured()) return;
   const now = Date.now();
   const since = new Date(now - LOOKBACK_DAYS * DAY_MS);
-  const unpaid = await unpaidBookings(since);
-  if (!unpaid.size) return;
+  const wanted = await bookingsToCheck(since);
+  if (!wanted.size) return;
 
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const history = await ipaymu.transactionHistory({
@@ -40,13 +45,15 @@ async function reconcilePayments() {
     for (const item of history.Transaction || []) {
       if (!PAID.includes(Number(item.Status))) continue;
       const reference = item.ReferenceId ? String(item.ReferenceId).toLowerCase() : null;
-      if (reference && !unpaid.has(reference)) continue;
+      if (reference && !wanted.has(reference)) continue;
+      // Transaksi yang sudah melunasi pesanan tidak perlu ditanyakan lagi.
+      if (reference && wanted.get(reference).booking.trx_id === String(item.TransactionId)) continue;
 
       try {
         const transaction = await ipaymu.checkTransaction(item.TransactionId);
         const found = reference
-          ? unpaid.get(reference)
-          : [...unpaid.values()].find(({ booking }) => sameSession(transaction.SessionId, booking.payment_id));
+          ? wanted.get(reference)
+          : [...wanted.values()].find(({ booking }) => sameSession(transaction.SessionId, booking.payment_id));
         if (found) await applyStatus(found, transaction);
       } catch (err) {
         console.error(`Cek ulang transaksi ${item.TransactionId} gagal:`, err.message);

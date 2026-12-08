@@ -38,7 +38,9 @@ function fakeStore(t, Model, { status = "pending", others = [] } = {}) {
     const wanted = filter.status_pembayaran;
     const matches = !wanted || (wanted.$in ? wanted.$in.includes(doc.status_pembayaran) : wanted === doc.status_pembayaran);
     const seen = filter.perlu_tinjauan && filter.perlu_tinjauan.$ne === doc.perlu_tinjauan;
-    if (!matches || seen) return { matchedCount: 0, modifiedCount: 0 };
+    const trx = filter.trx_id;
+    const sameTrx = trx && (doc.trx_id === undefined || doc.trx_id === trx.$ne);
+    if (!matches || seen || sameTrx) return { matchedCount: 0, modifiedCount: 0 };
     Object.assign(doc, update);
     return { matchedCount: 1, modifiedCount: 1 };
   });
@@ -124,6 +126,57 @@ test("refund dari iPaymu dicatat tanpa mengubah status", async (t) => {
   assert.match(doc.perlu_tinjauan, /refund/i);
 });
 
+test("pembayaran kedua dengan transaksi lain untuk pesanan yang sama dicatat", async (t) => {
+  const { doc } = fakeStore(t, BookingRental);
+
+  await applyStatus(asRental, { ...paid, TransactionId: 111 });
+  assert.equal(doc.trx_id, "111");
+  assert.equal(doc.perlu_tinjauan, undefined);
+
+  await applyStatus(asRental, { ...paid, TransactionId: 222 });
+
+  assert.equal(doc.status_pembayaran, "paid");
+  assert.equal(doc.trx_id, "111", "transaksi yang melunasi tidak ditimpa");
+  assert.match(doc.perlu_tinjauan, /lebih dari sekali.*222/);
+});
+
+test("notifikasi berulang untuk transaksi yang sama bukan pembayaran ganda", async (t) => {
+  const { doc } = fakeStore(t, BookingRental);
+
+  await applyStatus(asRental, { ...paid, TransactionId: 111 });
+  await applyStatus(asRental, { ...paid, TransactionId: 111 });
+
+  assert.equal(doc.perlu_tinjauan, undefined);
+});
+
+// Semua kode status iPaymu, dari pesanan yang masih menunggu.
+for (const [code, name, expected, noted] of [
+  [-2, "kedaluwarsa", "failed", false],
+  [0, "menunggu", "pending", false],
+  [1, "berhasil", "paid", false],
+  [2, "batal", "failed", false],
+  [3, "refund", "pending", true],
+  [4, "error", "pending", false],
+  [5, "gagal", "failed", false],
+  [6, "berhasil belum cair", "paid", false],
+  [7, "escrow", "paid", false],
+]) {
+  test(`status ${code} (${name}) menjadikan pesanan ${expected}`, async (t) => {
+    const { doc } = fakeStore(t, BookingRental);
+
+    await applyStatus(asRental, { ...paid, Status: code, TransactionId: 111 });
+
+    assert.equal(doc.status_pembayaran, expected);
+    assert.equal(Boolean(doc.perlu_tinjauan), noted);
+  });
+}
+
+test("ketiga jenis pesanan menyimpan transaksi yang melunasinya", () => {
+  for (const Model of [Booking, BookingRental, BookingTourGuide]) {
+    assert.equal(Model.schema.paths.trx_id?.instance, "String", Model.modelName);
+  }
+});
+
 test("ketiga jenis pesanan menyimpan catatan tinjauan", () => {
   for (const Model of [Booking, BookingRental, BookingTourGuide]) {
     assert.ok(Model.schema.paths.perlu_tinjauan, Model.modelName);
@@ -141,7 +194,7 @@ test("cek ulang juga melihat pesanan batal, tetapi bukan yang sudah dicatat", as
 
   await reconcilePayments();
 
-  assert.deepEqual(filters[0].status_pembayaran, { $in: ["pending", "failed", "cancelled"] });
+  assert.deepEqual(filters[0].status_pembayaran, { $in: ["pending", "failed", "cancelled", "paid"] });
   assert.equal(filters[0].perlu_tinjauan, null);
 });
 
