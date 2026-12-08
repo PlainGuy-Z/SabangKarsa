@@ -97,8 +97,9 @@ export default function DashboardPage() {
       
       window.location.reload();
     } catch (error) {
-      const err = error as AxiosError;
+      const err = error as AxiosError<{ error?: string }>;
       console.error(err);
+      alert(`${t("listing-delete-failed")}: ${err.response?.data?.error || err.message}`);
     }
   }
 

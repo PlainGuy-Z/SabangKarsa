@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
 import type { EditData } from '@/pages/layanan/dashboard/DashboardPage';
-import { API_URL } from '@/lib/api';
+import { saveListing } from '@/lib/listing';
 import "../../i18n/i18n"
 
 interface TourGuideData {
@@ -99,28 +99,21 @@ export default function TourGuideForm({ user, setActiveForm, editData, setter }:
       });
       form.append('penyedia', user.id); // auto-set penyedia
 
-      const apiUrl = API_URL;
-      if (newEditData) {
-        await fetch(`${apiUrl}/tourguides/${newEditData._id}`, {
-          method: 'PUT',
-          credentials: "include",
-          body: form
-        });
-      } else {
-        await fetch(`${apiUrl}/tourguides`, {
-          method: 'POST',
-          credentials: "include",
-          body: form
-        });
-      }
+      await saveListing(
+        newEditData ? `tourguides/${newEditData._id}` : 'tourguides',
+        newEditData ? 'PUT' : 'POST',
+        form
+      );
 
       setActiveForm();
       setTourGuideData({
         name: '', no_hp: '', instagram: '', kataKata: '', wilayah: '', harga: '', foto: null
       });
       setPreview(null);
+      window.location.reload();
     } catch (e) {
       console.error(t("tgf-err-msg"), e);
+      alert(`${t("listing-save-failed")}: ${(e as Error).message}`);
     }
   };
 

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
 import type { EditData } from '@/pages/layanan/dashboard/DashboardPage';
-import { API_URL } from '@/lib/api';
+import { saveListing } from '@/lib/listing';
 import "../../i18n/i18n"
 
 interface PenginapanData {
@@ -121,20 +121,11 @@ export default function PenginapanForm({ user, setActiveForm, editData, setter }
       });
       form.append('penyedia', user.id);
 
-      const apiUrl = API_URL;
-      if (newEditData) {
-        await fetch(`${apiUrl}/penginapan/${newEditData._id}`, {
-          method: 'PUT',
-          credentials: "include",
-          body: form
-        });
-      } else {
-        await fetch(`${apiUrl}/penginapan`, {
-          method: 'POST',
-          credentials: "include",
-          body: form
-        });
-      }
+      await saveListing(
+        newEditData ? `penginapan/${newEditData._id}` : 'penginapan',
+        newEditData ? 'PUT' : 'POST',
+        form
+      );
 
       // Reset & kembali
       setActiveForm();
@@ -148,6 +139,7 @@ export default function PenginapanForm({ user, setActiveForm, editData, setter }
       window.location.reload();
     } catch (e) {
       console.error(t("dsell-pf-err"), e);
+      alert(`${t("listing-save-failed")}: ${(e as Error).message}`);
     }
   };
 

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
 import type { EditData } from '@/pages/layanan/dashboard/DashboardPage';
-import { API_URL } from '@/lib/api';
+import { RENTAL_TYPES, saveListing } from '@/lib/listing';
 import "../../i18n/i18n"
 
 interface RentalData {
@@ -99,22 +99,11 @@ export default function RentalForm({ user, setActiveForm, editData, setter }: Re
       form.append('namaPenyedia', user.name);
       form.append('no_telepon', rentalData.no_telepon);
 
-      const apiUrl = API_URL;
-      if (newEditData) {
-        // Update data (PUT)
-        await fetch(`${apiUrl}/rental/${newEditData._id}`, {
-          method: 'PUT',
-          credentials: "include",
-          body: form
-        });
-      } else {
-        // Tambah data baru (POST)
-        await fetch(`${apiUrl}/rental`, {
-          method: 'POST',
-          credentials: "include",
-          body: form
-        });
-      }
+      await saveListing(
+        newEditData ? `rental/${newEditData._id}` : 'rental',
+        newEditData ? 'PUT' : 'POST',
+        form
+      );
 
       // Reset dan kembali
       setActiveForm();
@@ -123,6 +112,7 @@ export default function RentalForm({ user, setActiveForm, editData, setter }: Re
       window.location.reload();
     } catch (e) {
       console.error(t("rf-err-msg"), e);
+      alert(`${t("listing-save-failed")}: ${(e as Error).message}`);
     }
   };
 
@@ -139,7 +129,7 @@ export default function RentalForm({ user, setActiveForm, editData, setter }: Re
       <div className="p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <InputWithIcon icon={Car} label={t("rf-label-1")} name="name" value={rentalData.name} onChange={handleChange} placeholder="Toyota Avanza" />
-          <Select label={t("rf-label-2")} name="type" value={rentalData.type} onChange={handleChange} options={[t("rf-label-2-1"),t("rf-label-2-2"),t("rf-label-2-3")]} />
+          <Select label={t("rf-label-2")} name="type" value={rentalData.type} onChange={handleChange} options={RENTAL_TYPES.map((value, index) => ({ value, label: t(`rf-label-2-${index + 1}`) }))} />
           <Input label={t("rf-label-3")} name="harga" type="number" value={rentalData.harga} onChange={handleChange} placeholder="350000" />
           <InputWithIcon icon={Phone} label={t("rf-label-4")} name="no_telepon" value={rentalData.no_telepon} onChange={handleChange} placeholder="08123456789" />
         </div>
@@ -200,7 +190,7 @@ function TextareaWithIcon({ label, icon: Icon, ...props }: { label: string; icon
   );
 }
 
-function Select({ label, options, ...props }: { label: string; options: string[] } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+function Select({ label, options, ...props }: { label: string; options: { value: string; label: string }[] } & React.SelectHTMLAttributes<HTMLSelectElement>) {
   const { t } = useTranslation();
   
   return (
@@ -208,7 +198,7 @@ function Select({ label, options, ...props }: { label: string; options: string[]
       <label className="form-label text-sm">{label}</label>
       <select {...props} className="form-input">
         <option value="">{t("rf-select")}</option>
-        {options.map((opt) => <option key={opt} value={opt}>{opt.charAt(0).toUpperCase() + opt.slice(1)}</option>)}
+        {options.map(({ value, label }) => <option key={value} value={value}>{label.charAt(0).toUpperCase() + label.slice(1)}</option>)}
       </select>
     </div>
   );

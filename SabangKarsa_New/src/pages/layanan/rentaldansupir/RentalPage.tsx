@@ -50,7 +50,7 @@ export function RentalPage() {
   const getCategoryInternal = (cat: string) => {
     if (cat === t("rpg-cat-1")) return "motor";
     if (cat === t("rpg-cat-2")) return "mobil";
-    if (cat === t("rpg-cat-3")) return "mobil dengan sopir";
+    if (cat === t("rpg-cat-3")) return "driver";
     return t("rpg-all");
   };
 
