@@ -5,6 +5,7 @@ import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { StatsCard } from '@/components/admin/StatsCard';
 import { DataTable } from '@/components/admin/DataTable';
+import { FlaggedPayments } from '@/components/admin/FlaggedPayments';
 import { AlertCircle, CheckCircle, Eye, X, Users, Shield, FileText, UserCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
@@ -185,6 +186,8 @@ export default function AdminDashboard() {
                 color="purple"
               />
             </div>
+
+            <FlaggedPayments />
 
             {/* Users Table */}
             <DataTable
