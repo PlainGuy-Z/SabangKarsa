@@ -1,0 +1,69 @@
+// Alat bantu tes: server kecil di port acak, token uji, dan iPaymu tiruan.
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+
+process.env.JWT_SECRET = "test-secret";
+Object.assign(process.env, {
+  IPAYMU_VA: "0000001234567890",
+  IPAYMU_API_KEY: "SANDBOX-TEST-KEY",
+  IPAYMU_NOTIFY_URL: "https://example.test/api/payments/ipaymu/notify",
+  FRONTEND_URL: "https://example.test",
+});
+
+const realFetch = global.fetch;
+global.fetch = async () => {
+  throw new Error("tes tidak boleh memanggil jaringan luar");
+};
+
+const USER = { id: "65f000000000000000000001", role: "buyer", email: "pembeli@example.test", name: "Pembeli" };
+
+const tokenFor = (overrides = {}) => jwt.sign({ ...USER, ...overrides }, process.env.JWT_SECRET);
+
+async function serve(t, mountPath, router) {
+  const app = express();
+  app.use(cookieParser());
+  app.use(express.json());
+  app.use(mountPath, router);
+  const server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}${mountPath}`;
+
+  return async (method, path, { token, body, headers = {}, raw } = {}) => {
+    const response = await realFetch(base + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: raw ?? (body ? JSON.stringify(body) : undefined),
+    });
+    const text = await response.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = text;
+    }
+    return { status: response.status, body: json };
+  };
+}
+
+// Mengganti panggilan keluar ke iPaymu; mengembalikan daftar isi permintaan.
+function fakeIpaymu(t, answer) {
+  const sent = [];
+  t.mock.method(global, "fetch", async (url, options) => {
+    sent.push({ url, body: JSON.parse(options.body) });
+    const { status = 200, payload } = answer(url);
+    return { ok: status < 400, status, json: async () => payload };
+  });
+  return sent;
+}
+
+const paymentPage = () => ({
+  payload: { Status: 200, Data: { SessionID: "SESSION-1", Url: "https://sandbox.ipaymu.com/payment/SESSION-1" } },
+});
+
+module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage };
