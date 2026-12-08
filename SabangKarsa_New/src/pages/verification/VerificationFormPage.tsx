@@ -96,19 +96,25 @@ export function VerificationFormPage() {
 
   const handleSubmit = async () => {
     if (!validateForm()) return;
-    if (!localStorage.getItem('token')) {
-      setErrors({ submit: t("vf-err-msg-3") });
-      return;
-    }
     setIsSubmitting(true);
     try {
-      await fetch(`${API_URL}/auth/update`, {
+      // Sesi memakai cookie httpOnly.
+      const profile = await fetch(`${API_URL}/auth/update`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           name: formData.fullName, no_hp: formData.phoneNumber, alamat: formData.address
         })
       });
+      if (profile.status === 401 || profile.status === 403) {
+        setErrors({ submit: t("vf-err-msg-3") });
+        return;
+      }
+      if (!profile.ok) {
+        setErrors({ submit: t("vf-err-msg-4") });
+        return;
+      }
 
       const formDataToSend = new FormData();
       documentTypes.forEach(doc => {
@@ -118,7 +124,7 @@ export function VerificationFormPage() {
       formDataToSend.append('nama_rekening', formData.nama_rekening || '');
 
       const res = await fetch(`${API_URL}/verifikasi`, {
-        method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        method: 'POST', credentials: 'include',
         body: formDataToSend
       });
       if (res.ok) navigate('/');
