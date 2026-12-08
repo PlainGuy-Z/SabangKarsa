@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Penginapan = require("../models/Penginapan");
 const Booking = require("../models/Booking");
 const { sendError } = require("../utils/errors");
+const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
 
 //  Create penginapan
@@ -18,11 +19,13 @@ exports.createPenginapan = async (req, res) => {
   }
 };
 
+const CONTACTS = ["no_telepon", "email"];
+
 //  Get all
 exports.getAllPenginapan = async (req, res) => {
   try {
-    const data = await Penginapan.find().populate("penyedia", "name email");
-    res.json(data);
+    const data = await Penginapan.find().populate("penyedia", "name");
+    sendListing(req, res, data, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }
@@ -31,13 +34,10 @@ exports.getAllPenginapan = async (req, res) => {
 //  Get by ID
 exports.getPenginapanById = async (req, res) => {
   try {
-    const penginapan = await Penginapan.findById(req.params.id).populate(
-      "penyedia",
-      "name email"
-    );
+    const penginapan = await Penginapan.findById(req.params.id).populate("penyedia", "name");
     if (!penginapan)
       return res.status(404).json({ error: "Penginapan tidak ditemukan" });
-    res.json(penginapan);
+    sendListing(req, res, penginapan, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }

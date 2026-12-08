@@ -58,7 +58,14 @@ async function serve(t, mountPath, router) {
     }
     const cookie = response.headers.get("set-cookie");
     const location = response.headers.get("location");
-    return { status: response.status, body: json, ...(cookie ? { cookie } : {}), ...(location ? { location } : {}) };
+    const cacheControl = response.headers.get("cache-control");
+    return {
+      status: response.status,
+      body: json,
+      ...(cookie ? { cookie } : {}),
+      ...(location ? { location } : {}),
+      ...(cacheControl ? { cacheControl } : {}),
+    };
   };
 }
 

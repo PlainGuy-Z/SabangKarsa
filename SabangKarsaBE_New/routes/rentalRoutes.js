@@ -7,7 +7,7 @@ const {
   deleteRental
 } = require("../controllers/rentalController");
 
-const { verifyToken, verifySeller } = require("../middleware/auth");
+const { verifyToken, verifySeller, optionalUser } = require("../middleware/auth");
 const upload = require("../middleware/upload");
 
 const router = express.Router();
@@ -35,7 +35,7 @@ const router = express.Router();
  *               items:
  *                 $ref: '#/components/schemas/Rental'
  */
-router.get("/", getAllRental);
+router.get("/", optionalUser, getAllRental);
 
 /**
  * @swagger
@@ -60,7 +60,7 @@ router.get("/", getAllRental);
  *       404:
  *         description: Rental tidak ditemukan
  */
-router.get("/:id", getRentalById);
+router.get("/:id", optionalUser, getRentalById);
 
 /**
  * @swagger

@@ -1,6 +1,6 @@
 const express = require("express");
 const { createTourGuide, getAllTourGuides, getTourGuideById, updateTourGuide, deleteTourGuide } = require("../controllers/tourGuideController");
-const { verifyToken, verifySeller } = require("../middleware/auth");
+const { verifyToken, verifySeller, optionalUser } = require("../middleware/auth");
 const upload = require("../middleware/uploadTourGuide"); // multer config
 
 const router = express.Router();
@@ -79,7 +79,7 @@ router.post("/", verifyToken, verifySeller, upload.single("foto"), createTourGui
  *               items:
  *                 $ref: '#/components/schemas/TourGuide'
  */
-router.get("/", getAllTourGuides);
+router.get("/", optionalUser, getAllTourGuides);
 
 /**
  * @swagger
@@ -104,7 +104,7 @@ router.get("/", getAllTourGuides);
  *       404:
  *         description: Tour guide tidak ditemukan
  */
-router.get("/:id", getTourGuideById);
+router.get("/:id", optionalUser, getTourGuideById);
 
 /**
  * @swagger

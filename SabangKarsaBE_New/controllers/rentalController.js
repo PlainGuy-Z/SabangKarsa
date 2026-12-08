@@ -1,5 +1,6 @@
 const Rental = require("../models/Rental");
 const { sendError } = require("../utils/errors");
+const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
 
 //  Buat rental
@@ -36,11 +37,13 @@ exports.createRental = async (req, res) => {
   }
 };
 
+const CONTACTS = ["no_telepon"];
+
 //  Ambil semua rental
 exports.getAllRental = async (req, res) => {
   try {
-    const data = await Rental.find().populate("penyedia", "name email");
-    res.json(data);
+    const data = await Rental.find().populate("penyedia", "name");
+    sendListing(req, res, data, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }
@@ -49,9 +52,9 @@ exports.getAllRental = async (req, res) => {
 //  Ambil 1 rental by ID
 exports.getRentalById = async (req, res) => {
   try {
-    const rental = await Rental.findById(req.params.id).populate("penyedia", "name email");
+    const rental = await Rental.findById(req.params.id).populate("penyedia", "name");
     if (!rental) return res.status(404).json({ error: "Rental tidak ditemukan" });
-    res.json(rental);
+    sendListing(req, res, rental, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }

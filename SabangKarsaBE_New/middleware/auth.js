@@ -2,6 +2,18 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 // ✅ Middleware cek token biasa
+// Untuk halaman publik: kenali pengguna yang masuk, pengunjung tetap dilayani.
+const optionalUser = (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const token = req.cookies?.token || (header.startsWith("Bearer ") ? header.slice(7) : "");
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    // Tanpa token yang sah, perlakukan sebagai pengunjung.
+  }
+  next();
+};
+
 const verifyToken = async (req, res, next) => {
   let token;
   if (req.cookies && req.cookies.token) {
@@ -63,4 +75,4 @@ const verifySeller = async (req, res, next) => {
 const verifySellerUpload = (req, res, next) =>
   req.is("multipart/form-data") ? verifySeller(req, res, next) : next();
 
-module.exports = { verifyToken, verifyAdmin, verifySeller, verifySellerUpload };
+module.exports = { verifyToken, verifyAdmin, verifySeller, verifySellerUpload, optionalUser };

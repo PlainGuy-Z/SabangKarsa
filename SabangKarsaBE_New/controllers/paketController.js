@@ -25,7 +25,7 @@ exports.createPaket = async (req, res) => {
 // ✅ Lihat semua paket
 exports.getAllPaket = async (req, res) => {
   try {
-    const data = await PaketWisata.find().populate("penyedia", "name email");
+    const data = await PaketWisata.find().populate("penyedia", "name");
     res.json(data);
   } catch (err) {
     sendError(res, err);

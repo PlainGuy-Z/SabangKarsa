@@ -7,7 +7,7 @@ const {
   deletePenginapan,
 } = require("../controllers/penginapanController");
 
-const { verifyToken, verifySeller, verifySellerUpload } = require("../middleware/auth");
+const { verifyToken, verifySeller, verifySellerUpload, optionalUser } = require("../middleware/auth");
 const upload = require("../middleware/uploadPenginapan");
 
 const router = express.Router();
@@ -35,7 +35,7 @@ const router = express.Router();
  *               items:
  *                 $ref: '#/components/schemas/Penginapan'
  */
-router.get("/", getAllPenginapan);
+router.get("/", optionalUser, getAllPenginapan);
 
 /**
  * @swagger
@@ -60,7 +60,7 @@ router.get("/", getAllPenginapan);
  *       404:
  *         description: Penginapan tidak ditemukan
  */
-router.get("/:id", getPenginapanById);
+router.get("/:id", optionalUser, getPenginapanById);
 
 /**
  * @swagger

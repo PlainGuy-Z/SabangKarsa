@@ -1,5 +1,6 @@
 const TourGuide = require("../models/TourGuide");
 const { sendError } = require("../utils/errors");
+const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
 
 // Buat tour guide
@@ -17,11 +18,13 @@ exports.createTourGuide = async (req, res) => {
   }
 };
 
+const CONTACTS = ["no_hp"];
+
 // Ambil semua tour guide
 exports.getAllTourGuides = async (req, res) => {
   try {
-    const guides = await TourGuide.find().populate("penyedia", "name email");
-    res.json(guides);
+    const guides = await TourGuide.find().populate("penyedia", "name");
+    sendListing(req, res, guides, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }
@@ -30,9 +33,9 @@ exports.getAllTourGuides = async (req, res) => {
 // Ambil tour guide by ID
 exports.getTourGuideById = async (req, res) => {
   try {
-    const guide = await TourGuide.findById(req.params.id).populate("penyedia", "name email");
+    const guide = await TourGuide.findById(req.params.id).populate("penyedia", "name");
     if (!guide) return res.status(404).json({ error: "Tour guide tidak ditemukan" });
-    res.json(guide);
+    sendListing(req, res, guide, CONTACTS);
   } catch (err) {
     sendError(res, err);
   }
