@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { tokenFor, serve } = require("./helpers");
+const { tokenFor, serve, fakeAccount } = require("./helpers");
 
 const Booking = require("../models/Booking");
 const BookingRental = require("../models/BookingRental");
@@ -40,6 +40,7 @@ for (const [name, routes, Model, method, path] of ENDPOINTS) {
 
   test(`${name}: admin masih bisa mengubah status`, async (t) => {
     const { booking, call } = await setup(t);
+    fakeAccount(t, "admin");
 
     const res = await call(method, path, { token: tokenFor({ role: "admin" }), body: { status_pembayaran: "cancelled" } });
 

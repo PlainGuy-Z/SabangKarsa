@@ -98,4 +98,11 @@ function fakePendingCount(t, perType) {
   }
 }
 
-module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount };
+// Role akun menurut database; null berarti akunnya sudah tidak ada.
+function fakeAccount(t, role) {
+  return t.mock.method(require("../models/User"), "findById", () => ({
+    select: async () => (role ? { role } : null),
+  }));
+}
+
+module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount, fakeAccount };

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const express = require("express");
-const { tokenFor, serve } = require("./helpers");
+const { tokenFor, serve, fakeAccount: fakeRole } = require("./helpers");
 const bcrypt = require("bcryptjs");
 
 const User = require("../models/User");
@@ -55,6 +55,7 @@ test("login yang berhasil tidak dihitung", async (t) => {
 });
 
 test("admin bisa memeriksa alamat IP yang dilihat server", async (t) => {
+  fakeRole(t, "admin");
   const call = await serve(t, "/admin", require("../routes/adminUserRoutes"));
 
   const denied = await call("GET", "/ip", { token: tokenFor() });

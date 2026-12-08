@@ -1,7 +1,7 @@
 // Pembayaran yang tidak wajar harus tercatat untuk diperiksa, bukan hilang diam-diam.
 const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve } = require("./helpers");
+const { USER, tokenFor, serve, fakeAccount } = require("./helpers");
 const { BOOKING_TYPES, applyStatus } = require("../utils/payment-status");
 const { reconcilePayments } = require("../utils/reconcile");
 
@@ -177,6 +177,7 @@ test("admin masih bisa menghapus pesanan", async (t) => {
   const booking = fakeOwnBooking(t, "pending");
   const call = await serve(t, "/booking", require("../routes/bookingPenginapanRoutes"));
 
+  fakeAccount(t, "admin");
   await call("DELETE", `/${ID}`, { token: tokenFor({ role: "admin" }) });
 
   assert.equal(booking.deleted, 1);
@@ -196,6 +197,7 @@ test("hanya admin yang bisa melihat daftar pembayaran bermasalah", async (t) => 
   assert.equal(denied.status, 403);
   assert.equal(filters.length, 0);
 
+  fakeAccount(t, "admin");
   const res = await call("GET", "/pembayaran-bermasalah", { token: tokenFor({ role: "admin" }) });
 
   assert.equal(res.status, 200);

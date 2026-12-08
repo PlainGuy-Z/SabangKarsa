@@ -1,7 +1,7 @@
 // Setiap tes di sini mencoba satu serangan terhadap backend.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve } = require("./helpers");
+const { USER, tokenFor, serve, fakeAccount } = require("./helpers");
 
 const User = require("../models/User");
 const Booking = require("../models/Booking");
@@ -103,6 +103,7 @@ test("detail pesanan orang lain tidak bisa dibaca", async (t) => {
 
 test("detail pesanan bisa dibaca pemesan, pemilik penginapan, dan admin", async (t) => {
   let booking;
+  fakeAccount(t, "admin");
   t.mock.method(Booking, "findById", () => query(booking));
   const call = await serve(t, "/booking", require("../routes/bookingPenginapanRoutes"));
 

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve } = require("./helpers");
+const { USER, tokenFor, serve, fakeAccount } = require("./helpers");
 
 const User = require("../models/User");
 const VerifikasiSeller = require("../models/VerifikasiSeller");
@@ -32,6 +32,7 @@ function fakeReview(t, found = { _id: ID, user: SELLER }) {
 }
 
 const review = async (t, status, { role = "admin", id = ID } = {}) => {
+  if (role === "admin") fakeAccount(t, role);
   const call = await serve(t, "/admin", require("../routes/adminUserRoutes"));
   return call("PUT", `/verifikasi/${id}/status`, { token: tokenFor({ role }), body: { status } });
 };

@@ -284,10 +284,16 @@ test("dibatalkan pembeli lalu tetap dibayar: tetap batal dan masuk daftar admin"
   assert.match(saved.perlu_tinjauan, /dibatalkan/);
 
   const admin = await serve(t, "/admin", require("../../routes/adminUserRoutes"));
-  const list = await admin("GET", "/pembayaran-bermasalah", { token: tokenFor({ role: "admin" }) });
+  const boss = await User.create({ name: "Admin", email: "a@a.test", password: "hash", role: "admin" });
+  const token = tokenFor({ id: String(boss._id), role: "admin" });
+  const list = await admin("GET", "/pembayaran-bermasalah", { token });
   assert.equal(list.body.penginapan.length, 1);
   assert.equal(list.body.penginapan[0].user.email, "p@a.test");
   assert.doesNotMatch(JSON.stringify(list.body), /hash|password/);
+
+  // Dicabut: token lama yang sama langsung tidak berlaku.
+  await User.updateOne({ _id: boss._id }, { role: "buyer" });
+  assert.equal((await admin("GET", "/pembayaran-bermasalah", { token })).status, 403);
 });
 
 test("nominal kurang: tetap pending dan angkanya tersimpan", { skip }, async (t) => {

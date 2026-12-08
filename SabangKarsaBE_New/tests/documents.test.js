@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { tokenFor, serve } = require("./helpers");
+const { tokenFor, serve, fakeAccount } = require("./helpers");
 const cloudinary = require("cloudinary").v2;
 
 const User = require("../models/User");
@@ -30,6 +30,7 @@ test("dokumen KTP/NPWP diunggah sebagai berkas tertutup", () => {
 });
 
 test("admin mendapat tautan dokumen yang berlaku sebentar", async (t) => {
+  fakeAccount(t, "admin");
   t.mock.method(VerifikasiSeller, "findById", async () => record());
   const before = Math.floor(Date.now() / 1000);
 
@@ -54,6 +55,7 @@ test("selain admin tidak bisa membuka dokumen", async (t) => {
 });
 
 test("hanya tiga jenis dokumen yang bisa diminta", async (t) => {
+  fakeAccount(t, "admin");
   t.mock.method(VerifikasiSeller, "findById", async () => ({ ...record(), no_rekening: "123" }));
 
   assert.equal((await open(t, { jenis: "no_rekening" })).status, 400);
@@ -61,6 +63,7 @@ test("hanya tiga jenis dokumen yang bisa diminta", async (t) => {
 });
 
 test("daftar pengguna untuk admin tidak memuat tautan dokumen", async (t) => {
+  fakeAccount(t, "admin");
   t.mock.method(User, "find", () => ({
     select: async () => [{ _id: { toString: () => record().user }, toObject: () => ({ name: "x" }) }],
   }));

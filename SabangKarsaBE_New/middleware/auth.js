@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 // ✅ Middleware cek token biasa
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   let token;
   if (req.cookies && req.cookies.token) {
     token = req.cookies.token;
@@ -14,13 +14,27 @@ const verifyToken = (req, res, next) => {
     return res.status(401).json({ error: "Token tidak ditemukan" });
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     return res.status(403).json({ error: "Token tidak valid" });
   }
+
+  // Token berlaku sehari. Hak admin dibaca dari database agar bisa dicabut saat itu juga.
+  if (decoded.role === "admin") {
+    try {
+      const user = await User.findById(decoded.id).select("role");
+      if (!user) return res.status(403).json({ error: "Token tidak valid" });
+      decoded.role = user.role;
+    } catch (err) {
+      console.error("Gagal memeriksa role admin:", err.message);
+      return res.status(500).json({ error: "Gagal memeriksa akses" });
+    }
+  }
+
+  req.user = decoded;
+  next();
 };
 
 // ✅ Middleware cek kalau user adalah admin
