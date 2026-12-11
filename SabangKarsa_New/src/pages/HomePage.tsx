@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, BedDouble, CarFront, MapPin, Pause, Play, Star, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BedDouble, CarFront, MapPin, Pause, Play, Star, UsersRound, Volume2, VolumeX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
@@ -10,11 +10,12 @@ import "./home-image-preview.css";
 
 const copy = {
   id: {
-    skip: "Langsung ke konten", eyebrow: "PULAU WEH · ACEH · INDONESIA",
+    skip: "Langsung ke konten", eyebrow: "PULAU WEH · ACEH, INDONESIA",
+    welcomeKicker: "SELAMAT DATANG DI SABANG", welcomeTitle: "Setiap Perjalanan Menjadi Sebuah", welcomeAccent: "Cerita.", welcomeCopy: "Temukan keindahan surga paling barat di Indonesia.",
     title: "Ada cerita baru", titleEnd: "di ujung barat.",
     intro: "Jelajahi Sabang dengan caramu sendiri.",
     start: "Rencanakan perjalanan", discover: "Kenali Sabang", scroll: "Perjalanan dimulai di sini",
-    pause: "Jeda video", play: "Putar video", serviceLabel: "KEPERLUAN PERJALANANMU",
+    pause: "Jeda video", play: "Putar video", soundOn: "Aktifkan suara", soundOff: "Matikan suara", serviceLabel: "KEPERLUAN PERJALANANMU",
     serviceTitle: "Nikmati Sabang,", serviceTitleEnd: "dengan caramu.",
     serviceIntro: "Pilih penginapan, sewa kendaraan, dan temukan pemandu lokal untuk perjalananmu.",
     services: [
@@ -35,11 +36,12 @@ const copy = {
     footerLine: "Perjalanan ke Sabang, dimulai dengan satu langkah.", about: "Tentang kami", information: "Informasi wisata", instagram: "Temui kami di Instagram", footerSmall: "Dari ujung barat, untuk perjalananmu.",
   },
   en: {
-    skip: "Skip to content", eyebrow: "WEH ISLAND · ACEH · INDONESIA",
+    skip: "Skip to content", eyebrow: "PULAU WEH · ACEH, INDONESIA",
+    welcomeKicker: "WELCOME TO SABANG", welcomeTitle: "Where Every Journey Becomes a", welcomeAccent: "Story.", welcomeCopy: "Discover the beauty of Indonesia's westernmost paradise.",
     title: "A new story awaits", titleEnd: "at the western edge.",
     intro: "Discover Sabang in your own way.",
     start: "Plan your journey", discover: "Discover Sabang", scroll: "Your journey starts here",
-    pause: "Pause video", play: "Play video", serviceLabel: "YOUR TRAVEL ESSENTIALS",
+    pause: "Pause video", play: "Play video", soundOn: "Turn sound on", soundOff: "Turn sound off", serviceLabel: "YOUR TRAVEL ESSENTIALS",
     serviceTitle: "Discover Sabang,", serviceTitleEnd: "your way.",
     serviceIntro: "Choose a place to stay, rent a vehicle, and find a local guide for your journey.",
     services: [
@@ -69,6 +71,7 @@ export function HomePage() {
   const { hash } = useLocation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const destinationData = destinations[english ? "en" : "id"];
   const featuredDestinations = destinationData.slice(0, 4);
@@ -94,26 +97,37 @@ export function HomePage() {
     else video.pause();
   };
 
+  const toggleSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const nextSoundEnabled = video.muted;
+    video.muted = !nextSoundEnabled;
+    setSoundEnabled(nextSoundEnabled);
+  };
   return (
     <div className="sk-home" lang={english ? "en" : "id"}>
       <a className="sk-skip" href="#main-content">{c.skip}</a>
       <Navbar />
       <main id="main-content" tabIndex={-1}>
-        <section className="sk-hero" id="home" aria-labelledby="sk-hero-title">
-          <video ref={videoRef} className="sk-hero-video" autoPlay={!reducedMotion} loop muted playsInline preload="metadata" poster="/assets/images/sabang-dolphins-hero.webp" aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
+        <section className="sk-hero" id="home" aria-label={`${c.title} ${c.titleEnd}`}>
+          <video ref={videoRef} className="sk-hero-video" autoPlay={!reducedMotion} loop muted={!soundEnabled} playsInline preload="metadata" poster="/assets/images/sabang-dolphins-hero.webp" aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
+            <source src="/video/videobg.mp4?v=20261212" type="video/mp4" />
             <source src="/video/videobg.webm" type="video/webm" />
-            <source src="/video/videobg.mp4" type="video/mp4" />
           </video>
           <div className="sk-hero-shade" />
+          <div className="sk-hero-welcome" aria-labelledby="sk-hero-welcome-title">
+            <p className="sk-hero-welcome-kicker">{c.welcomeKicker}</p>
+            <h2 id="sk-hero-welcome-title">{c.welcomeTitle} <em>{c.welcomeAccent}</em></h2>
+            <p className="sk-hero-welcome-copy">{c.welcomeCopy}</p>
+          </div>
           <div className="sk-hero-content sk-container">
-            <p className="sk-eyebrow"><span className="sk-small-line" />{c.eyebrow}</p>
-            <h1 id="sk-hero-title">{c.title}<br /><em>{c.titleEnd}</em></h1>
             <p className="sk-hero-intro">{c.intro}</p>
             <div className="sk-hero-links">
               <a className="sk-button sk-button--white" href="#services">{c.start}<ArrowUpRight size={19} aria-hidden="true" /></a>
               <a className="sk-hero-discover" href="#destinations">{c.discover}<ArrowRight size={18} aria-hidden="true" /></a>
             </div>
           </div>
+          <p className="sk-eyebrow sk-hero-tagline"><span className="sk-small-line" />{c.eyebrow}</p>
           <div className="sk-hero-bottom sk-container">
             <div className="sk-hero-shortcuts">
               {c.services.map((service, index) => {
@@ -122,6 +136,7 @@ export function HomePage() {
                 return <Link key={service.name} to={serviceRoutes[index]} className="sk-hero-shortcut"><Icon size={31} strokeWidth={1.6} aria-hidden="true" /><span><strong>{service.name}</strong><small>{note}</small></span><ArrowRight size={19} aria-hidden="true" /></Link>;
               })}
             </div>
+            <button type="button" onClick={toggleSound} className="sk-audio-toggle" aria-label={soundEnabled ? c.soundOff : c.soundOn} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{soundEnabled ? c.soundOff : c.soundOn}</span></button>
             <button type="button" onClick={toggleVideo} className="sk-video-toggle" aria-label={playing ? c.pause : c.play}>{playing ? <Pause size={15} /> : <Play size={15} />}<span>{playing ? c.pause : c.play}</span></button>
           </div>
         </section>
