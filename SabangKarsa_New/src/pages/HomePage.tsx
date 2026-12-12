@@ -111,8 +111,8 @@ export function HomePage() {
       <main id="main-content" tabIndex={-1}>
         <section className="sk-hero" id="home" aria-label={`${c.title} ${c.titleEnd}`}>
           <video ref={videoRef} className="sk-hero-video" autoPlay={!reducedMotion} loop muted={!soundEnabled} playsInline preload="metadata" poster="/assets/images/sabang-dolphins-hero.webp" aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
-            <source src="/video/videobg.mp4?v=20261212" type="video/mp4" />
-            <source src="/video/videobg.webm" type="video/webm" />
+            <source src="/video/videobg.mp4?v=20261212-2" type="video/mp4" />
+            <source src="/video/videobg.webm?v=20261212-2" type="video/webm" />
           </video>
           <div className="sk-hero-shade" />
           <div className="sk-hero-welcome" aria-labelledby="sk-hero-welcome-title">
