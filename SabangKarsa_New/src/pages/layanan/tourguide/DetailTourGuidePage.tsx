@@ -55,7 +55,7 @@ export default function DetailTourGuidePage() {
 
   if (loading) {
     return (
-      <Transition message={t("dtg-loading")} onComplete={() => navigate(`/layanan/tourguide/${id}`)} />
+      <Transition message={t("dtg-loading")} onComplete={() => navigate(`/layanan/tour-guide/${id}`)} />
     );
   }
 
