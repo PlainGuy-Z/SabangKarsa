@@ -127,8 +127,14 @@ export function HomePage() {
               <a className="sk-hero-discover" href="#destinations">{c.discover}<ArrowRight size={18} aria-hidden="true" /></a>
             </div>
           </div>
-          <p className="sk-eyebrow sk-hero-tagline"><span className="sk-small-line" />{c.eyebrow}</p>
           <div className="sk-hero-bottom sk-container">
+            <div className="sk-hero-meta">
+              <p className="sk-eyebrow sk-hero-tagline"><span className="sk-small-line" />{c.eyebrow}</p>
+              <div className="sk-hero-controls">
+                <button type="button" onClick={toggleSound} className="sk-audio-toggle" aria-label={soundEnabled ? c.soundOff : c.soundOn} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{soundEnabled ? c.soundOff : c.soundOn}</span></button>
+                <button type="button" onClick={toggleVideo} className="sk-video-toggle" aria-label={playing ? c.pause : c.play}>{playing ? <Pause size={15} /> : <Play size={15} />}<span>{playing ? c.pause : c.play}</span></button>
+              </div>
+            </div>
             <div className="sk-hero-shortcuts">
               {c.services.map((service, index) => {
                 const Icon = [BedDouble, CarFront, UsersRound][index];
@@ -136,8 +142,6 @@ export function HomePage() {
                 return <Link key={service.name} to={serviceRoutes[index]} className="sk-hero-shortcut"><Icon size={31} strokeWidth={1.6} aria-hidden="true" /><span><strong>{service.name}</strong><small>{note}</small></span><ArrowRight size={19} aria-hidden="true" /></Link>;
               })}
             </div>
-            <button type="button" onClick={toggleSound} className="sk-audio-toggle" aria-label={soundEnabled ? c.soundOff : c.soundOn} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{soundEnabled ? c.soundOff : c.soundOn}</span></button>
-            <button type="button" onClick={toggleVideo} className="sk-video-toggle" aria-label={playing ? c.pause : c.play}>{playing ? <Pause size={15} /> : <Play size={15} />}<span>{playing ? c.pause : c.play}</span></button>
           </div>
         </section>
 

@@ -23,7 +23,7 @@ export function ChatbotButton({ navbar }: { navbar: RefObject<HTMLElement | null
         <>
             <ChatbotOverlay showOverlay={visibility} ref={overlayRef} navbar={navbar} button={buttonRef} />
             
-            <button ref={buttonRef} onClick={visibilityToggle} className="bg-emerald-500 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-900/20 text-white z-50 shadow-lg hover:shadow-xl hover:scale-110 active:scale-95 transition-all duration-300 ease-out cursor-pointer fixed right-8 bottom-8 p-4 rounded-full">
+            <button ref={buttonRef} onClick={visibilityToggle} className="bg-emerald-500 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-900/20 text-white z-50 shadow-lg hover:shadow-xl hover:scale-110 active:scale-95 transition-all duration-300 ease-out cursor-pointer fixed right-4 bottom-4 p-3.5 sm:right-8 sm:bottom-8 sm:p-4 rounded-full">
                 <Bot className="w-6 h-6" />
             </button>
         </>
