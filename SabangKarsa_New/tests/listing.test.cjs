@@ -108,3 +108,17 @@ for (const page of CONTACT_PAGES.slice(1)) {
     assert.match(read(page), /signedIn && !\w+\.kontakDisembunyikan/);
   });
 }
+
+// A detail page that loads slowly sends the visitor back to itself; a wrong path lands on the 404 page.
+test('slow detail pages return to a route that exists', () => {
+  const routes = [...read('src/App.tsx').matchAll(/path="([^"]+)"/g)].map(([, route]) => route);
+  const pages = [
+    'src/pages/layanan/tourguide/DetailTourGuidePage.tsx',
+    'src/pages/layanan/rentaldansupir/DetailRentalPage.tsx',
+    'src/pages/layanan/penginapan/PenginapanDetailPage.tsx',
+  ];
+  for (const page of pages) {
+    const [, target] = read(page).match(/onComplete=\{\(\) => navigate\(`([^`]+)`\)\}/);
+    assert.ok(routes.includes(target.replace('${id}', ':id')), `${page} returns to ${target}`);
+  }
+});
