@@ -139,6 +139,9 @@
   .sk-footer-top nav a { min-height: 34px; font-size: 13px; }
   .sk-footer-bottom { flex-wrap: wrap; gap: 12px 25px; padding-bottom: 36px; }
 }
+@media (max-width: 760px) and (orientation: portrait) {
+  .sk-hero-content { margin-top: clamp(270px, 50svh, 420px); }
+}
 @media (max-width: 380px) {
   .sk-home .sk-container { width: calc(100% - 36px); }
   .sk-hero-welcome { padding: 88px 18px 0; }
