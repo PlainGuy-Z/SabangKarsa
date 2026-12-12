@@ -104,9 +104,9 @@
   .sk-hero { min-height: 100svh; height: auto; justify-content: flex-start; }
   .sk-hero-shade { background: linear-gradient(180deg, transparent 65%, var(--sk-paper) 100%), var(--sk-hero-shade); }
   .sk-hero-welcome { position: static; width: 100%; padding: 98px 22px 0; }
-  .sk-hero-welcome-kicker { font-size: 9px; }
-  .sk-home .sk-hero-welcome h2 { max-width: 360px; font-size: clamp(22px, 5.8vw, 28px); }
-  .sk-hero-welcome-copy { max-width: 340px; font-size: 13px; }
+  .sk-hero-welcome-kicker { font-size: 11px; }
+  .sk-home .sk-hero-welcome h2 { max-width: none; font-size: clamp(29px, 8vw, 40px); line-height: 1.12; }
+  .sk-hero-welcome-copy { max-width: 360px; margin-top: 12px; font-size: 15px; line-height: 1.55; }
   .sk-hero-content { margin-top: auto; padding-top: 28px; padding-bottom: 22px; }
   .sk-hero h1 { font-size: clamp(43px, 8vw, 61px); letter-spacing: -2.5px; margin-top: 25px; }
   .sk-hero h1 em { letter-spacing: -1.8px; }
@@ -140,7 +140,7 @@
   .sk-footer-bottom { flex-wrap: wrap; gap: 12px 25px; padding-bottom: 36px; }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .sk-hero-content { margin-top: clamp(270px, 50svh, 420px); }
+  .sk-hero-content { margin-top: clamp(275px, 80svh, 420px); }
 }
 @media (max-width: 380px) {
   .sk-home .sk-container { width: calc(100% - 36px); }
