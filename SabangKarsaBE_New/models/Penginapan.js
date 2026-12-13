@@ -82,4 +82,6 @@ const penginapanSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+penginapanSchema.index({ penyedia: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Penginapan", penginapanSchema);

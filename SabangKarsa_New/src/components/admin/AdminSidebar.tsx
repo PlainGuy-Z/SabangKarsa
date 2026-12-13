@@ -1,8 +1,9 @@
-import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
+  UserCheck,
+  Wallet,
   LogOut,
   ChevronLeft,
   ArrowLeft,
@@ -13,6 +14,7 @@ import { ThemeToggle } from '@/components/theme-toogle';
 import { useTranslation } from "react-i18next";
 import "../../i18n/i18n"
 import { signOut } from "@/lib/session";
+import { useAdminSummary } from "@/lib/admin";
 
 interface AdminSidebarProps {
   isCollapsed: boolean;
@@ -20,19 +22,29 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps) {
-  const menuItems = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      path: '/admin/dashboard',
-      active: true
-    },
-  ];
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeItem, setActiveItem] = useState('dashboard');
   const { t } = useTranslation();
+  const { data: summary } = useAdminSummary();
+  const activeTab = new URLSearchParams(location.search).get('tab') || 'dashboard';
+
+  const menuItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard' },
+    {
+      id: 'verifikasi',
+      label: t("ad-menu-verif"),
+      icon: UserCheck,
+      path: '/admin/dashboard?tab=verifikasi',
+      count: summary?.pendingVerifications,
+    },
+    {
+      id: 'pembayaran',
+      label: t("ad-menu-payments"),
+      icon: Wallet,
+      path: '/admin/dashboard?tab=pembayaran',
+      count: summary?.flaggedPayments,
+    },
+  ];
 
   const handleLogout = async () => {
     await signOut();
@@ -87,16 +99,15 @@ export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps)
         <div className="space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path || activeItem === item.id;
+            const isActive = activeTab === item.id;
             
             return (
               <motion.button
                 key={item.id}
-                onClick={() => {
-                  setActiveItem(item.id);
-                  if (item.path) navigate(item.path);
-                }}
-                className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-left transition-all duration-200 ${
+                onClick={() => navigate(item.path)}
+                aria-current={isActive ? 'page' : undefined}
+                title={item.label}
+                className={`relative w-full flex items-center gap-3 px-3 py-3 rounded-lg text-left transition-all duration-200 ${
                   isActive
                     ? 'bg-emerald-500 text-white shadow-lg'
                     : 'text-admin-muted hover:bg-admin hover:text-admin'
@@ -107,6 +118,15 @@ export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps)
                 <Icon className="w-5 h-5 flex-shrink-0" />
                 {!isCollapsed && (
                   <span className="font-medium">{item.label}</span>
+                )}
+                {!!item.count && (
+                  <span
+                    className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold leading-5 ${
+                      isActive ? 'bg-white text-emerald-700' : 'bg-red-600 text-white'
+                    } ${isCollapsed ? 'absolute right-1 top-1' : 'ml-auto'}`}
+                  >
+                    {item.count}
+                  </span>
                 )}
               </motion.button>
             );

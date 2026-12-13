@@ -19,4 +19,7 @@ const bookingSchema = new mongoose.Schema({
   ip_tag: { type: String, select: false }, // hanya diisi bila batas per IP dinyalakan
 }, { timestamps: true });
 
+bookingSchema.index({ user: 1, createdAt: -1 });
+bookingSchema.index({ penginapan: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Booking", bookingSchema);

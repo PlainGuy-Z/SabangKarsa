@@ -5,6 +5,7 @@ const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } 
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
 const { sendError } = require("../utils/errors");
+const { parsePaging, orderFilter, paginate } = require("../utils/pagination");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -91,6 +92,10 @@ exports.createBooking = async (req, res) => {
 
 exports.getMyBookings = async (req, res) => {
   try {
+    const paging = parsePaging(req.query);
+    if (paging) {
+      return res.json(await paginate(Booking, orderFilter(Booking, req.query, { user: req.user.id }), paging, { populate: "penginapan" }));
+    }
     const data = await Booking.find({ user: req.user.id }).populate(
       "penginapan"
     );
@@ -172,6 +177,14 @@ exports.getBookingsForSeller = async (req, res) => {
       // Cari semua penginapan milik seller ini
       const penginapanSeller = await Penginapan.find({ penyedia: req.user.id }).select('_id');
       const penginapanIds = penginapanSeller.map(p => p._id);
+
+      const paging = parsePaging(req.query);
+      if (paging) {
+        const result = await paginate(Booking, orderFilter(Booking, req.query, { penginapan: { $in: penginapanIds } }), paging, {
+          populate: [{ path: "user", select: "name email no_hp" }, { path: "penginapan" }],
+        });
+        return res.status(200).json({ success: true, ...result });
+      }
 
       // Cari booking untuk penginapan tersebut
       const bookings = await Booking.find({ penginapan: { $in: penginapanIds } })

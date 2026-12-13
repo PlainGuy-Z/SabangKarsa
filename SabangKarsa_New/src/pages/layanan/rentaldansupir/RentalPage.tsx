@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import { Search, ChevronDown, ArrowRight, UserCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { Pagination } from "@/components/Pagination";
+import { useCatalog } from "@/hooks/useCatalog";
 import "./RentalPage.css";
 
 interface Rental {
@@ -25,27 +25,8 @@ export function RentalPage() {
   const isEn = i18n.language.toLowerCase().startsWith("en");
 
   const categories = [t("rpg-all"), t("rpg-cat-1"), t("rpg-cat-2"), t("rpg-cat-3")];
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(t("rpg-all"));
-  const [sortBy, setSortBy] = useState("name");
-  const [rentals, setRentals] = useState<Rental[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(6);
-
-  useEffect(() => {
-    const fetchRentals = async () => {
-      try {
-        const res = await fetch(`${API_URL}/rental`);
-        const data = await res.json();
-        setRentals(data);
-      } catch (err) {
-        console.error(t("rpg-err-msg-1"), err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRentals();
-  }, [t]);
+  const { list, listRef, goToPage, text, setText, type, sort, setType, setSort } = useCatalog<Rental>("rental");
+  const rentals = list.data?.data ?? [];
 
   const getCategoryInternal = (cat: string) => {
     if (cat === t("rpg-cat-1")) return "motor";
@@ -54,28 +35,7 @@ export function RentalPage() {
     return t("rpg-all");
   };
 
-  const filteredRental = rentals
-    .filter((rental) => {
-      const matchesSearch = rental.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (rental.namaPenyedia && rental.namaPenyedia.toLowerCase().includes(searchTerm.toLowerCase()));
-      
-      const categoryKey = getCategoryInternal(selectedCategory);
-      const matchesCategory = selectedCategory === t("rpg-all") || rental.type.toLowerCase() === categoryKey;
-      return matchesSearch && matchesCategory;
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case "price-low":
-          return a.harga - b.harga;
-        case "price-high":
-          return b.harga - a.harga;
-        default:
-          return a.name.localeCompare(b.name);
-      }
-    });
-
-  const visibleItems = filteredRental.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredRental.length;
+  const selectedCategory = categories.find((cat) => getCategoryInternal(cat) === type) ?? t("rpg-all");
 
   return (
     <div className="rpg-page">
@@ -109,8 +69,8 @@ export function RentalPage() {
             <input
               type="search"
               placeholder={isEn ? "Search vehicle or provider..." : "Cari kendaraan atau penyedia..."}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               className="rpg-search-input"
             />
             <button className="rpg-search-btn" aria-label={isEn ? "Search" : "Cari"}>
@@ -123,10 +83,7 @@ export function RentalPage() {
             {categories.map((category) => (
               <button
                 key={category}
-                onClick={() => {
-                  setSelectedCategory(category);
-                  setVisibleCount(6);
-                }}
+                onClick={() => setType(category === t("rpg-all") ? "" : getCategoryInternal(category))}
                 className={`rpg-filter-pill${selectedCategory === category ? " rpg-filter-pill--active" : ""}`}
               >
                 {category}
@@ -137,7 +94,7 @@ export function RentalPage() {
       </section>
 
       {/* ── Listing ───────────────────────────────────────────── */}
-      <main className="rpg-listing-section">
+      <main className="rpg-listing-section" ref={listRef}>
         <div className="rpg-container">
           {/* Header row */}
           <div className="rpg-listing-header">
@@ -151,8 +108,8 @@ export function RentalPage() {
               <div className="rpg-sort-select-wrap">
                 <select
                   id="rpg-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                   className="rpg-sort-select"
                 >
                   <option value="name">{t("rpg-filter-1")}</option>
@@ -165,9 +122,11 @@ export function RentalPage() {
           </div>
 
           {/* Grid */}
-          {loading ? (
+          {list.isPending ? (
             <div className="rpg-state-msg">{t("rpg-loading")}</div>
-          ) : filteredRental.length === 0 ? (
+          ) : list.isError ? (
+            <div className="rpg-state-msg">{t("list-error")}</div>
+          ) : rentals.length === 0 ? (
             <div className="rpg-state-msg">
               <p className="rpg-state-title">{t("rpg-not-found")}</p>
               <p className="rpg-state-sub">{isEn ? "Try changing your search terms or filters." : "Coba ubah katakunci pencarian atau filter Anda."}</p>
@@ -175,7 +134,7 @@ export function RentalPage() {
           ) : (
             <>
               <div className="rpg-grid">
-                {visibleItems.map((rental) => (
+                {rentals.map((rental) => (
                   <article key={rental._id} className="rpg-card">
                     {/* Image */}
                     <div className="rpg-card-img-wrap">
@@ -223,18 +182,7 @@ export function RentalPage() {
                 ))}
               </div>
 
-              {/* Load more */}
-              {hasMore && (
-                <div className="rpg-load-more-wrap">
-                  <button
-                    className="rpg-load-more-btn"
-                    onClick={() => setVisibleCount((c) => c + 6)}
-                  >
-                    {isEn ? "See more options" : "Lihat pilihan lainnya"}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              {list.data && <Pagination {...list.data} onPage={goToPage} />}
             </>
           )}
         </div>

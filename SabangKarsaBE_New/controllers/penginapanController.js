@@ -4,6 +4,8 @@ const Booking = require("../models/Booking");
 const { sendError } = require("../utils/errors");
 const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
+const { parsePaging } = require("../utils/pagination");
+const { listPage } = require("../utils/listing-page");
 
 //  Create penginapan
 exports.createPenginapan = async (req, res) => {
@@ -20,10 +22,21 @@ exports.createPenginapan = async (req, res) => {
 };
 
 const CONTACTS = ["no_telepon", "email"];
+const LISTING = {
+  contacts: CONTACTS,
+  searchFields: ["nama"],
+  typeField: "tipePeningapan",
+  nameField: "nama",
+  priceField: "hargaPerMalam",
+  ratingField: "rating",
+};
 
 //  Get all
 exports.getAllPenginapan = async (req, res) => {
   try {
+    const paging = parsePaging(req.query);
+    if (paging) return await listPage(req, res, paging, Penginapan, LISTING);
+
     const data = await Penginapan.find().populate("penyedia", "name");
     sendListing(req, res, data, CONTACTS);
   } catch (err) {

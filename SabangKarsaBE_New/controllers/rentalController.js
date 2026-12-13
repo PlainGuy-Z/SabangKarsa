@@ -2,6 +2,8 @@ const Rental = require("../models/Rental");
 const { sendError } = require("../utils/errors");
 const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
+const { parsePaging } = require("../utils/pagination");
+const { listPage } = require("../utils/listing-page");
 
 //  Buat rental
 exports.createRental = async (req, res) => {
@@ -38,10 +40,20 @@ exports.createRental = async (req, res) => {
 };
 
 const CONTACTS = ["no_telepon"];
+const LISTING = {
+  contacts: CONTACTS,
+  searchFields: ["name", "namaPenyedia"],
+  typeField: "type",
+  nameField: "name",
+  priceField: "harga",
+};
 
 //  Ambil semua rental
 exports.getAllRental = async (req, res) => {
   try {
+    const paging = parsePaging(req.query);
+    if (paging) return await listPage(req, res, paging, Rental, LISTING);
+
     const data = await Rental.find().populate("penyedia", "name");
     sendListing(req, res, data, CONTACTS);
   } catch (err) {

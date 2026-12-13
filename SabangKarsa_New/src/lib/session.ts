@@ -13,6 +13,15 @@ export class SessionError extends Error {
   }
 }
 
+const sessionListeners = new Set<() => void>();
+
+// Signing in or out; anything remembered for the previous account should be dropped.
+export function onSessionChange(listener: () => void): void {
+  sessionListeners.add(listener);
+}
+
+const sessionChanged = () => sessionListeners.forEach((listener) => listener());
+
 export async function checkSession(signal?: AbortSignal): Promise<SessionStatus> {
   if (signal?.aborted) return "unavailable";
   const controller = new AbortController();
@@ -58,6 +67,7 @@ export async function signOut(): Promise<void> {
   }
   localStorage.removeItem("user");
   localStorage.removeItem("chatbot");
+  sessionChanged();
 }
 
 const onAuthPage = () => ["/login", "/register"].includes(window.location.pathname);
@@ -81,4 +91,5 @@ export async function completeSignIn(user: UserData): Promise<void> {
   if (status !== "authenticated") throw new SessionError(status);
   // A successful login response alone does not prove that the cookie persisted.
   localStorage.setItem("user", JSON.stringify(user));
+  sessionChanged();
 }

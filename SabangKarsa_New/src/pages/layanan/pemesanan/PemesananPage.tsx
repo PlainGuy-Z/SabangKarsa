@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Car, Home, User, Calendar, MapPin, CreditCard, Package} from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { Pagination } from "@/components/Pagination";
+import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
 
 interface User {
   _id: string;
@@ -54,60 +54,20 @@ export default function PemesananPage() {
     navigate(-1);
   }
 
-  const [rentalBookings, setRentalBookings] = useState<BookingRental[]>([]);
-  const [penginapanBookings, setPenginapanBookings] = useState<BookingPenginapan[]>([]);
-  const [tourGuideBookings, setTourGuideBookings] = useState<BookingTourGuide[]>([]);
-  const [activeTab, setActiveTab] = useState<'rental' | 'penginapan' | 'tourguide'>('rental');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { activeTab, setActiveTab, status, setStatus, orders, setPage, setLimit } = useOrders(
+    "seller",
+    { rental: "booking/rental/seller", penginapan: "booking/penginapan/seller", tourguide: "booking/tour-guide/seller" },
+    !!userData.id
+  );
+  // Hanya tab yang terbuka yang dirender, jadi ketiganya membaca halaman yang sama.
+  const rows = orders.data?.data ?? [];
+  const rentalBookings = rows as BookingRental[];
+  const penginapanBookings = rows as BookingPenginapan[];
+  const tourGuideBookings = rows as BookingTourGuide[];
+  const failure = !userData.id ? t("usrbook-err-msg-1") : orders.isError ? t("usrbook-err-msg-3") : null;
 
-  useEffect(() => {
-    if (!userData.id) {
-      setError(t("usrbook-err-msg-1"));
-      setLoading(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const [rentalRes, penginapanRes, tourguideRes] = await Promise.all([
-          fetch(`${API_URL}/booking/rental/seller`, { credentials: "include" })
-            .then((r) => r.json())
-            .then((data) => {
-              const dataArr = data.data;
-              return Array.isArray(dataArr) ? dataArr : []
-            }),
-
-          fetch(`${API_URL}/booking/penginapan/seller`, { credentials: "include" })
-            .then((r) => r.json())
-            .then((data) => {
-              const dataArr = data.data;
-              return Array.isArray(dataArr) ? dataArr : []
-            }),
-
-          fetch(`${API_URL}/booking/tour-guide/seller`, { credentials: "include" })
-            .then((r) => r.json())
-            .then((data) => {
-              const dataArr = data.data;
-              return Array.isArray(dataArr) ? dataArr : []
-            }),
-        ]);
-
-        setRentalBookings(rentalRes);
-        setPenginapanBookings(penginapanRes);
-        setTourGuideBookings(tourguideRes);
-      } catch (error) {
-        console.error(t("usrbook-err-msg-2"), error);
-        setError(t("usrbook-err-msg-3"));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [userData.id, t]);
+  const renderBuyer = (buyer: User | string | null) =>
+    typeof buyer === 'string' ? buyer : buyer ? `${buyer.name} (${buyer.email})` : '-';
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -170,16 +130,6 @@ export default function PemesananPage() {
 
       <div className="max-w-6xl mx-auto px-4 py-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto mb-4"></div>
-              <p className="text-muted-foreground">{t("usrbook-loading")}</p>
-            </div>
-          ) : error ? (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-              <p className="text-red-600 dark:text-red-400">{error}</p>
-            </div>
-          ) : (
             <>
               {/* Tab Navigation */}
               <div className="bg-card rounded-lg border border-border p-6">
@@ -227,9 +177,33 @@ export default function PemesananPage() {
                     <User className="w-4 h-4" />
                     {t("usrbook-tg-btn")}
                   </button>
+                  <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+                    {t("filter-status-label")}
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      className="h-11 rounded-lg border border-border bg-card px-3 text-foreground"
+                    >
+                      <option value="">{t("filter-status-all")}</option>
+                      {ORDER_STATUSES.map((value) => (
+                        <option key={value} value={value}>{getStatusText(value)}</option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
 
+              {failure ? (
+                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                  <p className="text-red-600 dark:text-red-400">{failure}</p>
+                </div>
+              ) : orders.isPending ? (
+                <div className="text-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">{t("usrbook-loading")}</p>
+                </div>
+              ) : (
+                <>
               {/* Rental Bookings */}
               {activeTab === 'rental' && (
                 <div className="space-y-4">
@@ -240,7 +214,7 @@ export default function PemesananPage() {
                   {rentalBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <Car className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("usrbook-rental-book-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("usrbook-rental-book-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -271,7 +245,7 @@ export default function PemesananPage() {
                               <User className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("usrbook-rental-usr")}</span>
                               <span className="text-foreground">
-                                {typeof booking.user === 'string' ? booking.user : `${booking.user.name} (${booking.user.email})`}
+                                {renderBuyer(booking.user)}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
@@ -306,7 +280,7 @@ export default function PemesananPage() {
                   {penginapanBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <Home className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("usrbook-acc-book-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("usrbook-acc-book-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -337,7 +311,7 @@ export default function PemesananPage() {
                               <User className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("usrbook-acc-usr")}</span>
                               <span className="text-foreground">
-                                {typeof booking.user === 'string' ? booking.user : `${booking.user.name} (${booking.user.email})`}
+                                {renderBuyer(booking.user)}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
@@ -380,7 +354,7 @@ export default function PemesananPage() {
                   {tourGuideBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <User className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("usrbook-tg-book-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("usrbook-tg-book-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -411,7 +385,7 @@ export default function PemesananPage() {
                               <User className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("usrbook-tg-usr")}</span>
                               <span className="text-foreground">
-                                {typeof booking.user === 'string' ? booking.user : `${booking.user.name} (${booking.user.email})`}
+                                {renderBuyer(booking.user)}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
@@ -440,8 +414,10 @@ export default function PemesananPage() {
                   )}
                 </div>
               )}
+              {orders.data && <Pagination {...orders.data} onPage={setPage} onLimit={setLimit} />}
+                </>
+              )}
             </>
-          )}
         </motion.div>
       </div>
 

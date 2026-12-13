@@ -40,4 +40,6 @@ const verifikasiSellerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+verifikasiSellerSchema.index({ status: 1, updatedAt: 1 });
+
 module.exports = mongoose.model("VerifikasiSeller", verifikasiSellerSchema);

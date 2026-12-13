@@ -16,6 +16,11 @@ interface ServiceListProps {
   onDelete?: (service: any) => void;
   setter: (data: EditData) => void;
   type: 'rental' | 'penginapan' | 'tourguide';
+  total: number;
+  loading?: boolean;
+  footer?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  emptyMessage?: string;
 }
 
 export function ServiceList({ 
@@ -25,7 +30,12 @@ export function ServiceList({
   onView, 
   onDelete, 
   setter,
-  type
+  type,
+  total,
+  loading,
+  footer,
+  toolbar,
+  emptyMessage
 }: ServiceListProps) {
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
@@ -95,13 +105,19 @@ export function ServiceList({
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold text-admin">{title}</h2>
         <span className="text-sm text-admin-muted">
-          {services.length} {t("servl-service")}
+          {total} {t("servl-service")}
         </span>
       </div>
 
-      {services.length === 0 ? (
+      {toolbar}
+
+      {loading ? (
+        <div className="p-8 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto"></div>
+        </div>
+      ) : services.length === 0 ? (
         <div className="bg-admin-card rounded-lg border border-admin p-8 text-center">
-          <p className="text-admin-muted">{t("servl-p")}</p>
+          <p className="text-admin-muted">{emptyMessage ?? t("servl-p")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -110,7 +126,7 @@ export function ServiceList({
               key={service._id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
+              transition={{ delay: Math.min(index, 8) * 0.05 }}
               className="bg-admin-card rounded-lg border border-admin overflow-hidden hover:shadow-lg transition-all duration-200"
             >
               {/* Image */}
@@ -120,6 +136,7 @@ export function ServiceList({
                     src={getImageField(service)}
                     alt={getNameField(service)}
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-admin-muted">
@@ -182,6 +199,8 @@ export function ServiceList({
           ))}
         </div>
       )}
+
+      {footer}
     </div>
   );
 }

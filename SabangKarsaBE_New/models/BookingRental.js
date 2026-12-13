@@ -36,4 +36,7 @@ const bookingRentalSchema = new mongoose.Schema({
 },
 { timestamps: true });
 
+bookingRentalSchema.index({ user: 1, createdAt: -1 });
+bookingRentalSchema.index({ rental: 1, createdAt: -1 });
+
 module.exports = mongoose.model("BookingRental", bookingRentalSchema);

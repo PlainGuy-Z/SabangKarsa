@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
+import { useClampPage, useListParams } from "@/hooks/useListParams";
 import { fetchFlagged, resolveFlagged, type FlaggedPayment } from "@/lib/flagged";
 import "../../i18n/i18n";
 
@@ -9,34 +12,32 @@ const rupiah = (value: number) => `Rp ${Number(value || 0).toLocaleString("id-ID
 // Pembayaran yang tidak bisa diputuskan sistem dan harus dicek manusia.
 export function FlaggedPayments() {
   const { t } = useTranslation();
-  const [rows, setRows] = useState<FlaggedPayment[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { params, page, limit, setPage, setLimit, setFilter } = useListParams();
+  const kind = params.get("kind") || "";
+  const [failure, setFailure] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setRows(await fetchFlagged());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
+  const flagged = useQuery({
+    queryKey: ["admin", "flagged", page, limit, kind],
+    queryFn: () => fetchFlagged(page, limit, kind),
+    placeholderData: keepPreviousData,
+  });
+  const { data, isPending, error } = flagged;
+  useClampPage(flagged, page, setPage);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const resolve = useMutation({
+    mutationFn: resolveFlagged,
+    onMutate: () => setFailure(null),
+    onError: (problem) => setFailure(problem.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
+  });
 
-  const close = async (row: FlaggedPayment) => {
-    if (!window.confirm(t("ad-flag-confirm"))) return;
-    setBusy(row.id);
-    setError(null);
-    try {
-      await resolveFlagged(row);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-    await load();
-    setBusy(null);
+  const close = (row: FlaggedPayment) => {
+    if (window.confirm(t("ad-flag-confirm"))) resolve.mutate(row);
   };
+
+  const rows = data?.data;
+  const message = failure ?? error?.message;
 
   const kinds = { penginapan: t("ad-flag-stay"), rental: t("ad-flag-rental"), tourGuide: t("ad-flag-guide") };
   const headings = [t("ad-flag-order"), t("ad-flag-buyer"), t("ad-flag-amount"), t("ad-flag-reason")];
@@ -46,17 +47,30 @@ export function FlaggedPayments() {
       <div className="px-6 py-4 border-b border-admin">
         <h2 className="text-lg font-semibold text-admin">
           {t("ad-flag-title")}
-          {rows && rows.length > 0 && ` (${rows.length})`}
+          {!!data?.total && ` (${data.total})`}
         </h2>
         <p className="text-sm text-admin-muted">{t("ad-flag-subtitle")}</p>
+        <label className="mt-3 flex items-center gap-2 text-sm text-admin-muted">
+          {t("filter-kind-label")}
+          <select
+            value={kind}
+            onChange={(e) => setFilter("kind", e.target.value)}
+            className="h-9 rounded-md border border-admin bg-admin px-2 text-admin"
+          >
+            <option value="">{t("filter-kind-all")}</option>
+            {Object.entries(kinds).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {error && <p className="px-6 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {message && <p className="px-6 py-3 text-sm text-red-600 dark:text-red-400">{message}</p>}
 
-      {rows === null ? (
-        !error && <p className="p-6 text-center text-admin-muted">{t("admin-dt-loading")}</p>
+      {!rows ? (
+        isPending && <p className="p-6 text-center text-admin-muted">{t("admin-dt-loading")}</p>
       ) : rows.length === 0 ? (
-        <p className="p-6 text-center text-admin-muted">{t("ad-flag-empty")}</p>
+        <p className="p-6 text-center text-admin-muted">{kind ? t("filter-no-match") : t("ad-flag-empty")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -89,7 +103,7 @@ export function FlaggedPayments() {
                   </td>
                   <td className="px-4 py-4 min-w-48 max-w-sm">
                     <p className="mb-2">{row.reason}</p>
-                    <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => close(row)}>
+                    <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => close(row)}>
                       {t("ad-flag-done")}
                     </Button>
                   </td>
@@ -97,6 +111,12 @@ export function FlaggedPayments() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {data && (
+        <div className="border-t border-admin px-4">
+          <Pagination {...data} onPage={setPage} onLimit={setLimit} />
         </div>
       )}
     </section>

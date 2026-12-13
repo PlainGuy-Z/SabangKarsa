@@ -10,6 +10,9 @@ import { Footer } from "@/components/layouts/footer";
 import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
+import { fetchListing } from "@/lib/listing";
 import { API_URL } from "@/lib/api";
 
 interface TourGuide {
@@ -35,21 +38,16 @@ export default function BookingTourguidePage() {
   }, [userData, navigate]);
 
   const { id } = useParams<{ id: string }>();
-  const [tourGuide, setTourGuide] = useState<TourGuide | null>(null);
+  const { data: tourGuide = null } = useQuery({
+    queryKey: ["listing", "tourguides", id],
+    queryFn: () => fetchListing(`tourguides/${id}`).then(readResponse<TourGuide>),
+    enabled: !!id,
+  });
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
   const [lokasiJemput, setLokasiJemput] = useState("");
   const [loading, setLoading] = useState(false);
   const [totalHarga, setTotalHarga] = useState<number | null>(null);
-
-  // Ambil data tour guide
-  useEffect(() => {
-    if (id) {
-      axios.get(`${API_URL}/tourguides/${id}`)
-        .then(res => setTourGuide(res.data))
-        .catch(err => console.error(t("btg-err-msg-1"), err));
-    }
-  }, [id, t]);
 
   // Hitung total harga setiap kali tanggal berubah
   useEffect(() => {

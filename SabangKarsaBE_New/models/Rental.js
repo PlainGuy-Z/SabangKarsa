@@ -38,4 +38,6 @@ const rentalSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+rentalSchema.index({ penyedia: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Rental", rentalSchema);
