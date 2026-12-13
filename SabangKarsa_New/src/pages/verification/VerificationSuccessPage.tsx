@@ -116,7 +116,7 @@ export function VerificationSuccessPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1, duration: 0.5 }}
-          className="text-xs text-muted-foreground mt-6"
+          className="text-xs text-[oklch(0.3_0.055_204)] mt-6"
         >
           {t("vs-home-msg")}
         </motion.p>

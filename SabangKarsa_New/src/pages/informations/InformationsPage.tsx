@@ -604,7 +604,7 @@ export function InformationsPage() {
                 </p>
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-white/70 text-sm line-through">
+                    <span className="text-white text-sm line-through">
                       Rp 800.000
                     </span>
                     <span className="text-white font-bold text-lg ml-2">
@@ -640,7 +640,7 @@ export function InformationsPage() {
                 </p>
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-white/70 text-sm line-through">
+                    <span className="text-white text-sm line-through">
                       Rp 500.000
                     </span>
                     <span className="text-white font-bold text-lg ml-2">

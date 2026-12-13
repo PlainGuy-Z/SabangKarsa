@@ -108,8 +108,8 @@ export default function BookingPenginapanPage() {
               <ArrowLeft className="w-4 h-4" /> {t("bp-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("bp-header")}</h1>
-              <p className="text-muted-foreground">{t("bp-line")}</p>
+              <h1 className="text-2xl font-bold">{t("bp-header")}</h1>
+              <p>{t("bp-line")}</p>
             </div>
           </div>
           <ThemeToggle />
@@ -154,7 +154,7 @@ export default function BookingPenginapanPage() {
                       <span className="text-2xl font-bold text-emerald-800 dark:text-emerald-400">
                         Rp {penginapan.hargaPerMalam?.toLocaleString()}
                       </span>
-                      <span className="text-sm text-emerald-700 dark:text-emerald-300 ml-2">{t("bp-per-night")}</span>
+                      <span className="text-sm text-emerald-100 ml-2">{t("bp-per-night")}</span>
                     </div>
                   </div>
                 </div>

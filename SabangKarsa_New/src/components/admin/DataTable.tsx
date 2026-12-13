@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Eye, MoreHorizontal } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from "react-i18next";
 import "../../i18n/i18n"
@@ -143,13 +143,6 @@ export function DataTable({
                       className="p-1 h-8 w-8"
                     >
                       <Eye className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="p-1 h-8 w-8"
-                    >
-                      <MoreHorizontal className="w-4 h-4" />
                     </Button>
                   </div>
                 </td>
