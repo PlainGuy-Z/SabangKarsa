@@ -2,6 +2,7 @@ import { API_URL } from "./api";
 
 // Values the server accepts. Only the labels shown to people are translated.
 export const RENTAL_TYPES = ["mobil", "motor", "driver"] as const;
+export const PENGINAPAN_TYPES = ["hotel", "villa", "guest house", "resort", "homestay", "boutique hotel", "inn", "motel"] as const;
 
 // The server holds back seller contacts from visitors, so reads must carry the session.
 export function fetchListing(path: string): Promise<Response> {

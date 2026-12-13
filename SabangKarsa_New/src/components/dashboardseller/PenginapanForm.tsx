@@ -7,6 +7,8 @@ import type { UserData } from '@/types/userData';
 import type { EditData } from '@/pages/layanan/dashboard/DashboardPage';
 import { saveListing } from '@/lib/listing';
 import "../../i18n/i18n"
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshListings } from "@/lib/listingQueries";
 
 interface PenginapanData {
   nama: string;
@@ -55,6 +57,7 @@ export default function PenginapanForm({ user, setActiveForm, editData, setter }
   });
   const [preview, setPreview] = useState<string | null>(null);
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
@@ -136,7 +139,7 @@ export default function PenginapanForm({ user, setActiveForm, editData, setter }
         check_in_time: '', check_out_time: '', lokasi_maps: ''
       });
       setPreview(null);
-      window.location.reload();
+      void refreshListings(queryClient);
     } catch (e) {
       console.error(t("dsell-pf-err"), e);
       alert(`${t("listing-save-failed")}: ${(e as Error).message}`);

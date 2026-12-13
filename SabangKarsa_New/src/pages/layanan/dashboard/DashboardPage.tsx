@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import { SellerSidebar } from '../../../components/dashboardseller/SellerSidebar';
@@ -16,11 +17,26 @@ import axios, { AxiosError } from 'axios';
 import "../../../i18n/i18n";
 import { API_URL } from "@/lib/api";
 import { fetchListing } from "@/lib/listing";
+import { refreshListings } from "@/lib/listingQueries";
+import { readResponse, toQuery } from "@/lib/http";
+import type { Paged } from "@/lib/pagination";
+import { Pagination } from "@/components/Pagination";
+import { ServiceFilters } from "@/components/dashboardseller/ServiceFilters";
+import { useClampPage, useListParams } from "@/hooks/useListParams";
 
 export interface EditData {
   key: string;
   data: any;
 }
+
+const SERVICE_TABS = {
+  'rental-saya': { path: 'rental', type: 'rental', title: 'db-service-1' },
+  'penginapan-saya': { path: 'penginapan', type: 'penginapan', title: 'db-service-2' },
+  'tourguide-saya': { path: 'tourguides', type: 'tourguide', title: 'db-service-3' },
+} as const;
+
+const readServices = (path: string, params: Record<string, string | number>) =>
+  fetchListing(`${path}?${toQuery({ mine: 1, ...params })}`).then(readResponse<Paged<any>>);
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -43,10 +59,6 @@ export default function DashboardPage() {
     id: string; name: string; role: string; email: string; no_hp: string; alamat: string;
   } | null>(null);
 
-  const [rentalList, setRentalList] = useState<any[]>([]);
-  const [penginapanList, setPenginapanList] = useState<any[]>([]);
-  const [tourguideList, setTourguideList] = useState<any[]>([]);
-
   useEffect(() => {
     const stored = localStorage.getItem('user');
     if (stored) {
@@ -59,28 +71,30 @@ export default function DashboardPage() {
     }
   }, [t]);
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        const [rentalRes, penginapanRes, tourguideRes] = await Promise.all([
-          fetchListing("rental").then(r => r.json()),
-          fetchListing("penginapan").then(r => r.json()),
-          fetchListing("tourguides").then(r => r.json()),
-        ]);
-        setRentalList(rentalRes);
-        setPenginapanList(penginapanRes);
-        setTourguideList(tourguideRes);
-      } catch (e) {
-        console.error(t("db-err-msg-2"), e);
-      }
-    };
-    fetchAll();
-  }, [t]);
+  const queryClient = useQueryClient();
+  const { params, page, limit, setPage, setLimit, setFilter } = useListParams();
+  const filters = { q: params.get('q') || '', type: params.get('type') || '', sort: params.get('sort') || '' };
+  const filtered = !!(filters.q || filters.type);
+  const serviceTab = currentForm ? undefined : SERVICE_TABS[currentTab as keyof typeof SERVICE_TABS];
 
-  // Filter data berdasarkan user
-  const userRentals = rentalList.filter(item => (item.penyedia?._id || item.penyedia) === user?.id);
-  const userPenginapan = penginapanList.filter(item => (item.penyedia?._id || item.penyedia) === user?.id);
-  const userTourguides = tourguideList.filter(item => (item.penyedia?._id || item.penyedia) === user?.id);
+  // Kartu beranda hanya butuh jumlahnya.
+  const [rentalCount, penginapanCount, tourguideCount] = useQueries({
+    queries: ['rental', 'penginapan', 'tourguides'].map((path) => ({
+      queryKey: ['services', path, 'count'],
+      queryFn: () => readServices(path, { page: 1, limit: 1 }),
+      enabled: !currentForm && currentTab === 'dashboard',
+    })),
+  });
+
+  const services = useQuery({
+    queryKey: ['services', serviceTab?.path, page, limit, filters],
+    queryFn: () => readServices(serviceTab!.path, { page, limit, ...filters }),
+    enabled: !!serviceTab,
+    // Hanya halaman dari tab yang sama yang boleh ditahan sambil menunggu.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === serviceTab?.path ? keepPreviousData(previous) : undefined,
+  });
+  useClampPage(services, page, setPage);
 
   // Handle edit
   const handleEdit = (type: 'rental' | 'penginapan' | 'tourguide', data: any) => {
@@ -92,17 +106,22 @@ export default function DashboardPage() {
     navigate(`/layanan/dashboard?form=${type}`)
   };
 
-  const handleDelete = async (type: 'rental' | 'penginapan' | 'tourguide', data: any) => {
-    try {
-      await axios.delete(`${API_URL}/${type === "tourguide" ? "tourguides" : type}/${data._id}`, { withCredentials: true })
-      
-      window.location.reload();
-    } catch (error) {
+  const remove = useMutation({
+    mutationFn: ({ type, data }: { type: 'rental' | 'penginapan' | 'tourguide'; data: any }) =>
+      axios.delete(`${API_URL}/${type === "tourguide" ? "tourguides" : type}/${data._id}`, { withCredentials: true }),
+    onSuccess: () => refreshListings(queryClient),
+    onError: (error) => {
       const err = error as AxiosError<{ error?: string }>;
       console.error(err);
       alert(`${t("listing-delete-failed")}: ${err.response?.data?.error || err.message}`);
-    }
-  }
+    },
+  });
+
+  // Data yang tadi diedit tidak boleh terbawa ke formulir tambah.
+  const openForm = (form: string) => {
+    setEditData({key: "", data: null});
+    navigate(`/layanan/dashboard?form=${form}`);
+  };
 
   // Handle close form
   const handleCloseForm = () => {
@@ -154,7 +173,7 @@ export default function DashboardPage() {
         />
 
         {/* Content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 pb-24">
           {/* Dashboard Overview */}
           {!currentForm && currentTab === 'dashboard' && (
             <div className="space-y-6">
@@ -162,27 +181,27 @@ export default function DashboardPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <SellerStatsCard
                   title={t("db-card-title-1")}
-                  value={userRentals.length}
+                  value={rentalCount.data?.total ?? 0}
                   icon={Car}
                   color="blue"
                   description={t("db-card-desc")}
-                  onClick={() => window.location.href = '/layanan/dashboard?tab=rental-saya'}
+                  onClick={() => navigate('/layanan/dashboard?tab=rental-saya')}
                 />
                 <SellerStatsCard
                   title={t("db-card-title-2")}
-                  value={userPenginapan.length}
+                  value={penginapanCount.data?.total ?? 0}
                   icon={Home}
                   color="purple"
                   description={t("db-card-desc")}
-                  onClick={() => window.location.href = '/layanan/dashboard?tab=penginapan-saya'}
+                  onClick={() => navigate('/layanan/dashboard?tab=penginapan-saya')}
                 />
                 <SellerStatsCard
                   title={t("db-card-title-3")}
-                  value={userTourguides.length}
+                  value={tourguideCount.data?.total ?? 0}
                   icon={Users}
                   color="emerald"
                   description={t("db-card-desc")}
-                  onClick={() => window.location.href = '/layanan/dashboard?tab=tourguide-saya'}
+                  onClick={() => navigate('/layanan/dashboard?tab=tourguide-saya')}
                 />
               </div>
 
@@ -194,7 +213,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className="p-4 border border-admin rounded-lg cursor-pointer hover:bg-admin transition-colors"
-                    onClick={() => window.location.href = '/layanan/dashboard?form=rental'}
+                    onClick={() => openForm('rental')}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-blue-500 text-white rounded-lg">
@@ -211,7 +230,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className="p-4 border border-admin rounded-lg cursor-pointer hover:bg-admin transition-colors"
-                    onClick={() => window.location.href = '/layanan/dashboard?form=penginapan'}
+                    onClick={() => openForm('penginapan')}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-purple-500 text-white rounded-lg">
@@ -228,7 +247,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className="p-4 border border-admin rounded-lg cursor-pointer hover:bg-admin transition-colors"
-                    onClick={() => window.location.href = '/layanan/dashboard?form=tourguide'}
+                    onClick={() => openForm('tourguide')}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-emerald-500 text-white rounded-lg">
@@ -245,40 +264,40 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Rental Saya */}
-          {!currentForm && currentTab === 'rental-saya' && (
-            <ServiceList
-              title={t("db-service-1")}
-              services={userRentals}
-              type="rental"
-              onEdit={(service) => handleEdit('rental', service)}
-              onDelete={(service) => handleDelete('rental', service)}
-              setter={setEditData}
-            />
-          )}
-
-          {/* Penginapan Saya */}
-          {!currentForm && currentTab === 'penginapan-saya' && (
-            <ServiceList
-              title={t("db-service-2")}
-              services={userPenginapan}
-              type="penginapan"
-              onEdit={(service) => handleEdit('penginapan', service)}
-              onDelete={(service) => handleDelete('penginapan', service)}
-              setter={setEditData}
-            />
-          )}
-
-          {/* Tour Guide Saya */}
-          {!currentForm && currentTab === 'tourguide-saya' && (
-            <ServiceList
-              title={t("db-service-3")}
-              services={userTourguides}
-              type="tourguide"
-              onEdit={(service) => handleEdit('tourguide', service)}
-              onDelete={(service) => handleDelete('tourguide', service)}
-              setter={setEditData}
-            />
+          {/* Layanan saya */}
+          {serviceTab && (
+            services.isError ? (
+              <div className="bg-admin-card rounded-lg border border-admin p-8 text-center">
+                <p className="text-admin-muted mb-3">{t("list-error")}</p>
+                <button type="button" className="text-sm font-medium text-admin underline" onClick={() => services.refetch()}>
+                  {t("list-retry")}
+                </button>
+              </div>
+            ) : (
+              <ServiceList
+                key={serviceTab.type}
+                title={t(serviceTab.title)}
+                services={services.data?.data ?? []}
+                total={services.data?.total ?? 0}
+                loading={services.isPending}
+                emptyMessage={filtered ? t("filter-no-match") : undefined}
+                toolbar={
+                  <ServiceFilters
+                    key={serviceTab.type}
+                    type={serviceTab.type}
+                    search={filters.q}
+                    kind={filters.type}
+                    sort={filters.sort}
+                    setFilter={setFilter}
+                  />
+                }
+                type={serviceTab.type}
+                onEdit={(service) => handleEdit(serviceTab.type, service)}
+                onDelete={(service) => remove.mutate({ type: serviceTab.type, data: service })}
+                setter={setEditData}
+                footer={services.data && <Pagination {...services.data} onPage={setPage} onLimit={setLimit} />}
+              />
+            )
           )}
 
           {/* Forms */}

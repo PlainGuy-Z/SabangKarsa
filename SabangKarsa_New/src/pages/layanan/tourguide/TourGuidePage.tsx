@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import { Search, ChevronDown, ArrowRight, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { Pagination } from "@/components/Pagination";
+import { useCatalog } from "@/hooks/useCatalog";
 import "./TourGuidePage.css";
 
 interface TourGuide {
@@ -20,51 +20,10 @@ interface TourGuide {
 }
 
 export default function TourGuidePage() {
-  const [tourGuides, setTourGuides] = useState<TourGuide[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState("name");
-  const [loading, setLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(6);
+  const { list, listRef, goToPage, text, setText, sort, setSort } = useCatalog<TourGuide>("tourguides");
+  const guides = list.data?.data ?? [];
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
-
-  useEffect(() => {
-    const fetchTourGuides = async () => {
-      try {
-        const res = await fetch(`${API_URL}/tourguides`);
-        const data = await res.json();
-        setTourGuides(data);
-      } catch (err) {
-        console.error(t("tg-err-msg"), err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTourGuides();
-  }, [t]);
-
-  const filteredTourGuides = tourGuides
-    .filter((guide) => {
-      const lowerSearch = searchTerm.toLowerCase();
-      return (
-        guide.name.toLowerCase().includes(lowerSearch) ||
-        guide.kataKata.toLowerCase().includes(lowerSearch) ||
-        guide.wilayah.toLowerCase().includes(lowerSearch)
-      );
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case "price-low":
-          return a.harga - b.harga;
-        case "price-high":
-          return b.harga - a.harga;
-        default:
-          return a.name.localeCompare(b.name);
-      }
-    });
-
-  const visibleItems = filteredTourGuides.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredTourGuides.length;
 
   return (
     <div className="tgp-page">
@@ -98,8 +57,8 @@ export default function TourGuidePage() {
             <input
               type="search"
               placeholder={t("tg-search-ph")}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               className="tgp-search-input"
             />
             <button className="tgp-search-btn" aria-label={isEn ? "Search" : "Cari"}>
@@ -110,7 +69,7 @@ export default function TourGuidePage() {
       </section>
 
       {/* ── Listing ───────────────────────────────────────────── */}
-      <main className="tgp-listing-section">
+      <main className="tgp-listing-section" ref={listRef}>
         <div className="tgp-container">
           {/* Header row */}
           <div className="tgp-listing-header">
@@ -124,8 +83,8 @@ export default function TourGuidePage() {
               <div className="tgp-sort-select-wrap">
                 <select
                   id="tgp-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                   className="tgp-sort-select"
                 >
                   <option value="name">{t("tg-filter-1")}</option>
@@ -138,9 +97,11 @@ export default function TourGuidePage() {
           </div>
 
           {/* Grid */}
-          {loading ? (
+          {list.isPending ? (
             <div className="tgp-state-msg">{t("tg-loading")}</div>
-          ) : filteredTourGuides.length === 0 ? (
+          ) : list.isError ? (
+            <div className="tgp-state-msg">{t("list-error")}</div>
+          ) : guides.length === 0 ? (
             <div className="tgp-state-msg">
               <p className="tgp-state-title">{t("tg-not-found")}</p>
               <p className="tgp-state-sub">{t("tg-suggest")}</p>
@@ -148,7 +109,7 @@ export default function TourGuidePage() {
           ) : (
             <>
               <div className="tgp-grid">
-                {visibleItems.map((guide) => (
+                {guides.map((guide) => (
                   <article key={guide._id} className="tgp-card">
                     {/* Image */}
                     <div className="tgp-card-img-wrap">
@@ -191,18 +152,7 @@ export default function TourGuidePage() {
                 ))}
               </div>
 
-              {/* Load more */}
-              {hasMore && (
-                <div className="tgp-load-more-wrap">
-                  <button
-                    className="tgp-load-more-btn"
-                    onClick={() => setVisibleCount((c) => c + 6)}
-                  >
-                    {isEn ? "See more guides" : "Lihat pemandu lainnya"}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              {list.data && <Pagination {...list.data} onPage={goToPage} />}
             </>
           )}
         </div>

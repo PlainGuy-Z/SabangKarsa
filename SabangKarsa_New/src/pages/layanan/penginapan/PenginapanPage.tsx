@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import { MapPin, Search, Wifi, Wind, ParkingCircle, Waves, Coffee, Utensils, ArrowRight, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { Pagination } from "@/components/Pagination";
+import { useCatalog } from "@/hooks/useCatalog";
 import "./PenginapanPage.css";
 
 /* ── Facility icon map ─────────────────────────────────────── */
@@ -39,46 +39,9 @@ export function PenginapanPage() {
   const isEn = i18n.language.toLowerCase().startsWith("en");
 
   const categories = [t("ppg-all"), "Hotel", "Resort", "Inn", "Homestay", "Guest House", "Boutique Hotel"];
-  const [penginapanList, setPenginapanList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(t("ppg-all"));
-  const [sortBy, setSortBy] = useState("name");
-  const [visibleCount, setVisibleCount] = useState(6);
-
-  useEffect(() => {
-    const fetchPenginapan = async () => {
-      try {
-        const res = await fetch(`${API_URL}/penginapan`);
-        const data = await res.json();
-        setPenginapanList(data);
-      } catch (error) {
-        console.error(t("ppg-err-msg-1"), error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPenginapan();
-  }, [t]);
-
-  const filteredPenginapan = penginapanList
-    .filter((p) => {
-      const matchesSearch = p.nama.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory =
-        selectedCategory === t("ppg-all") || capitalizeWords(p.tipePeningapan) === selectedCategory;
-      return matchesSearch && matchesCategory;
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case "price-low": return a.hargaPerMalam - b.hargaPerMalam;
-        case "price-high": return b.hargaPerMalam - a.hargaPerMalam;
-        case "rating": return b.rating - a.rating;
-        default: return a.nama.localeCompare(b.nama);
-      }
-    });
-
-  const visibleItems = filteredPenginapan.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredPenginapan.length;
+  const { list, listRef, goToPage, text, setText, type, sort, setType, setSort } = useCatalog<any>("penginapan");
+  const penginapan = list.data?.data ?? [];
+  const selectedCategory = categories.find((cat) => cat.toLowerCase() === type) ?? t("ppg-all");
 
   return (
     <div className="ppg-page">
@@ -113,8 +76,8 @@ export function PenginapanPage() {
               type="search"
               id="ppg-search"
               placeholder={t("ppg-search-ph")}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               className="ppg-search-input"
             />
             <button className="ppg-search-btn" aria-label={isEn ? "Search" : "Cari"}>
@@ -127,7 +90,7 @@ export function PenginapanPage() {
             {categories.map((cat) => (
               <button
                 key={cat}
-                onClick={() => { setSelectedCategory(cat); setVisibleCount(6); }}
+                onClick={() => setType(cat === t("ppg-all") ? "" : cat.toLowerCase())}
                 className={`ppg-filter-pill${selectedCategory === cat ? " ppg-filter-pill--active" : ""}`}
               >
                 {cat}
@@ -138,7 +101,7 @@ export function PenginapanPage() {
       </section>
 
       {/* ── Listing ───────────────────────────────────────────── */}
-      <main className="ppg-listing-section">
+      <main className="ppg-listing-section" ref={listRef}>
         <div className="ppg-container">
           {/* Header row */}
           <div className="ppg-listing-header">
@@ -152,8 +115,8 @@ export function PenginapanPage() {
               <div className="ppg-sort-select-wrap">
                 <select
                   id="ppg-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                   className="ppg-sort-select"
                 >
                   <option value="name">{t("ppg-filter-1")}</option>
@@ -167,9 +130,11 @@ export function PenginapanPage() {
           </div>
 
           {/* Grid */}
-          {loading ? (
+          {list.isPending ? (
             <div className="ppg-state-msg">{t("ppg-loading")}</div>
-          ) : filteredPenginapan.length === 0 ? (
+          ) : list.isError ? (
+            <div className="ppg-state-msg">{t("list-error")}</div>
+          ) : penginapan.length === 0 ? (
             <div className="ppg-state-msg">
               <p className="ppg-state-title">{t("ppg-not-found")}</p>
               <p className="ppg-state-sub">{t("ppg-suggest")}</p>
@@ -177,7 +142,7 @@ export function PenginapanPage() {
           ) : (
             <>
               <div className="ppg-grid">
-                {visibleItems.map((p) => (
+                {penginapan.map((p) => (
                   <article key={p._id} className="ppg-card">
                     {/* Image */}
                     <div className="ppg-card-img-wrap">
@@ -232,18 +197,7 @@ export function PenginapanPage() {
                 ))}
               </div>
 
-              {/* Load more */}
-              {hasMore && (
-                <div className="ppg-load-more-wrap">
-                  <button
-                    className="ppg-load-more-btn"
-                    onClick={() => setVisibleCount((c) => c + 6)}
-                  >
-                    {isEn ? "See more accommodations" : "Lihat penginapan lainnya"}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              {list.data && <Pagination {...list.data} onPage={goToPage} />}
             </>
           )}
         </div>

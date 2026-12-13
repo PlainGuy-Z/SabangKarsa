@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import "../i18n/i18n"
 
 interface TransitionPageProps {
-  onComplete: () => void;
-  duration?: number;
   targetPage?: string;
+  // Data halaman tujuan sudah siap.
+  ready: boolean;
 }
 
-export function TransitionPage({ onComplete, duration = 4000, targetPage }: TransitionPageProps) {
+export function TransitionPage({ targetPage, ready }: TransitionPageProps) {
   const { t } = useTranslation();
 
   // Function to get dynamic loading message based on target page
@@ -31,17 +31,20 @@ export function TransitionPage({ onComplete, duration = 4000, targetPage }: Tran
     return messages[targetPage as keyof typeof messages] || messages.default;
   };
 
-  return <Transition message={getLoadingMessage()} duration={duration} onComplete={onComplete} />
+  // Bilah berhenti sedikit sebelum penuh selama data belum datang.
+  return <Transition message={getLoadingMessage()} duration={2000} ceiling={ready ? 100 : 95} />
 }
 
 export function Transition ({
   message,
   duration = 4000,
+  ceiling = 100,
   onComplete,
 }: {
   message: string;
   duration?: number;
-  onComplete: () => void;
+  ceiling?: number;
+  onComplete?: () => void;
 }) {
   const [progress, setProgress] = useState(0);
   const { t } = useTranslation();
@@ -51,15 +54,15 @@ export function Transition ({
       setProgress(prev => {
         if (prev >= 100) {
           clearInterval(interval);
-          setTimeout(onComplete, 500); // Small delay before completing
+          if (onComplete) setTimeout(onComplete, 500); // Small delay before completing
           return 100;
         }
-        return prev + 2; // Increase by 2% every 80ms (4000ms / 50 steps)
+        return Math.min(prev + 2, ceiling); // 50 langkah selama durasi
       });
     }, duration / 50);
 
     return () => clearInterval(interval);
-  }, [onComplete, duration]);
+  }, [onComplete, duration, ceiling]);
 
   return (
     <div className="fixed inset-0 z-50 bg-background">
@@ -159,7 +162,7 @@ export function Transition ({
             className="text-center mb-8"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.5, duration: 0.6 }}
+            transition={{ delay: 0.15, duration: 0.3 }}
           >
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
               SabangKarsa
@@ -184,7 +187,7 @@ export function Transition ({
             className="w-64 md:w-80 bg-muted/50 dark:bg-muted-foreground/20 rounded-full h-3 overflow-hidden shadow-inner border border-border/50"
             initial={{ width: 0, opacity: 0 }}
             animate={{ width: "100%", opacity: 1 }}
-            transition={{ delay: 1, duration: 0.6 }}
+            transition={{ delay: 0.2, duration: 0.3 }}
           >
             {/* Progress bar fill */}
             <motion.div
@@ -206,7 +209,7 @@ export function Transition ({
             className="mt-4 text-foreground font-semibold text-xl"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.2, duration: 0.4 }}
+            transition={{ delay: 0.25, duration: 0.3 }}
           >
             {Math.round(progress)}%
           </motion.div>
@@ -216,7 +219,7 @@ export function Transition ({
             className="flex space-x-2 mt-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.5, duration: 0.4 }}
+            transition={{ delay: 0.3, duration: 0.3 }}
           >
             {[0, 1, 2].map((index) => (
               <motion.div
@@ -241,7 +244,7 @@ export function Transition ({
           className="absolute bottom-8 text-center"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 2, duration: 0.6 }}
+          transition={{ delay: 0.35, duration: 0.3 }}
         >
           <p className="text-muted-foreground text-sm">
             {t("tpg-main")}

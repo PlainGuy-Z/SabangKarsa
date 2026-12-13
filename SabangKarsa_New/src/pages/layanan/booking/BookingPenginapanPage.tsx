@@ -9,6 +9,9 @@ import { Footer } from '@/components/layouts/footer';
 import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
+import { fetchListing } from "@/lib/listing";
 import { API_URL } from "@/lib/api";
 
 export default function BookingPenginapanPage() {
@@ -27,28 +30,17 @@ export default function BookingPenginapanPage() {
 
   const { id } = useParams<{ id: string }>();
 
-  const [penginapan, setPenginapan] = useState<any>(null);
+  const { data: penginapan = null, isError: loadFailed } = useQuery({
+    queryKey: ["listing", "penginapan", id],
+    queryFn: () => fetchListing(`penginapan/${id}`).then(readResponse<any>),
+    enabled: !!id,
+  });
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [jumlahKamar, setJumlahKamar] = useState(1);
   const [totalHarga, setTotalHarga] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  // Fetch data penginapan
-  useEffect(() => {
-    const fetchPenginapan = async () => {
-      try {
-        const res = await fetch(`${API_URL}/penginapan/${id}`);
-        if (!res.ok) throw new Error(t("bp-err-msg-1"));
-        const data = await res.json();
-        setPenginapan(data);
-      } catch (e: any) {
-        setError(e.message || t("bp-err-msg-2"));
-      }
-    };
-    if (id) fetchPenginapan();
-  }, [id, API_URL, t]);
 
   // Hitung total harga
   useEffect(() => {
@@ -264,9 +256,9 @@ export default function BookingPenginapanPage() {
               </div>
 
               {/* Error Message */}
-              {error && (
+              {(error || loadFailed) && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
+                  <p className="text-red-600 dark:text-red-400 text-sm">{error || t("bp-err-msg-1")}</p>
                 </div>
               )}
             </>

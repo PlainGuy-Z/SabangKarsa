@@ -1,4 +1,5 @@
 import { API_URL } from "./api";
+import type { Paged } from "./pagination";
 
 export type FlaggedKind = "penginapan" | "rental" | "tourGuide";
 
@@ -35,11 +36,11 @@ async function request(path: string, options: RequestInit = {}) {
 
 const day = (value?: string) => value?.slice(0, 10) || "-";
 
-export async function fetchFlagged(): Promise<FlaggedPayment[]> {
-  const data = await request("");
-  return (Object.keys(FIELDS) as FlaggedKind[]).flatMap((kind) => {
+export async function fetchFlagged(page = 1, limit = 10, kind = ""): Promise<Paged<FlaggedPayment>> {
+  const answer = await request(`?page=${page}&limit=${limit}${kind ? `&kind=${kind}` : ""}`);
+  const data = (answer.data as { kind: FlaggedKind; booking: any }[]).map(({ kind, booking }) => {
     const fields = FIELDS[kind];
-    return (data?.[kind] ?? []).map((booking: any) => ({
+    return {
       kind,
       id: booking._id,
       item: booking[fields.item]?.nama || booking[fields.item]?.name || "-",
@@ -51,8 +52,9 @@ export async function fetchFlagged(): Promise<FlaggedPayment[]> {
       to: day(booking[fields.to]),
       status: booking.status_pembayaran,
       reason: booking.perlu_tinjauan,
-    }));
+    };
   });
+  return { ...answer, data };
 }
 
 export async function resolveFlagged({ kind, id, reason }: Pick<FlaggedPayment, "kind" | "id" | "reason">): Promise<void> {

@@ -38,16 +38,24 @@ const answer = {
 // Objects built inside the vm have a foreign prototype, so compare plain copies.
 const plain = value => JSON.parse(JSON.stringify(value));
 
+// The server merges the three kinds and sends one page of them.
+const page = {
+  data: Object.entries(answer).flatMap(([kind, bookings]) => bookings.map(booking => ({ kind, booking }))),
+  page: 2, limit: 20, total: 23, totalPages: 2,
+};
+
 test('the three booking shapes become one list of rows', async () => {
   let request;
   const { fetchFlagged } = load(async (url, options) => {
     request = { url, options };
-    return Response.json(answer);
+    return Response.json(page);
   });
 
-  const rows = plain(await fetchFlagged());
+  const result = plain(await fetchFlagged(2, 20));
+  const rows = result.data;
 
-  assert.equal(request.url, '/api/admin/pembayaran-bermasalah');
+  assert.equal(request.url, '/api/admin/pembayaran-bermasalah?page=2&limit=20');
+  assert.deepEqual([result.page, result.total, result.totalPages], [2, 23, 2]);
   assert.equal(request.options.credentials, 'include');
   assert.deepEqual(rows[0], {
     kind: 'penginapan', id: 'a', item: 'Pondok', buyer: 'Pembeli', email: 'p@a.test', phone: '0811',
@@ -81,7 +89,7 @@ test('a rejected request surfaces the server message', async () => {
   await assert.rejects(resolveFlagged({ kind: 'rental', id: 'b', reason: 'x' }), error => error.message === 'Muat ulang');
 });
 
-test('the admin dashboard shows the review list and confirms before closing', () => {
+test('the admin area shows the review list and confirms before closing', () => {
   assert.match(read('src/pages/verification/AdminDashboard.tsx'), /<FlaggedPayments \/>/);
   const view = read('src/components/admin/FlaggedPayments.tsx');
   assert.match(view, /window\.confirm\(/);

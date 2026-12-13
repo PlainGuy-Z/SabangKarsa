@@ -9,6 +9,9 @@ import { Footer } from '@/components/layouts/footer';
 import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
+import { fetchListing } from "@/lib/listing";
 import { API_URL } from "@/lib/api";
 
 export default function BookingRentalPage() {
@@ -27,27 +30,16 @@ export default function BookingRentalPage() {
 
   const { id } = useParams<{ id: string }>();
 
-  const [rental, setRental] = useState<any>(null);
+  const { data: rental = null, isError: loadFailed } = useQuery({
+    queryKey: ["listing", "rental", id],
+    queryFn: () => fetchListing(`rental/${id}`).then(readResponse<any>),
+    enabled: !!id,
+  });
   const [tanggalMulai, setTanggalMulai] = useState('');
   const [tanggalSelesai, setTanggalSelesai] = useState('');
   const [totalHarga, setTotalHarga] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  // Fetch data rental
-  useEffect(() => {
-    const fetchRental = async () => {
-      try {
-        const res = await fetch(`${API_URL}/rental/${id}`);
-        if (!res.ok) throw new Error(t("br-err-msg-1"));
-        const data = await res.json();
-        setRental(data);
-      } catch (e: any) {
-        setError(e.message || t("br-err-msg-2"));
-      }
-    };
-    if (id) fetchRental();
-  }, [id, API_URL, t]);
 
   // Hitung total harga
   useEffect(() => {
@@ -239,9 +231,9 @@ export default function BookingRentalPage() {
               </div>
 
               {/* Error Message */}
-              {error && (
+              {(error || loadFailed) && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
+                  <p className="text-red-600 dark:text-red-400 text-sm">{error || t("br-err-msg-1")}</p>
                 </div>
               )}
             </>

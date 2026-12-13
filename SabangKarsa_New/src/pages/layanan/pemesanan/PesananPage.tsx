@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Car, Home, User, Calendar, MapPin, CreditCard, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
-import { API_URL } from "@/lib/api";
+import { Pagination } from "@/components/Pagination";
+import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
 
 // Interfaces
 interface ResItem {
@@ -55,53 +55,21 @@ export default function PesananPage() {
     navigate(-1);
   }
 
-  const [rentalBookings, setRentalBookings] = useState<BookingRental[]>([]);
-  const [penginapanBookings, setPenginapanBookings] = useState<BookingPenginapan[]>([]);
-  const [tourGuideBookings, setTourGuideBookings] = useState<BookingTourGuide[]>([]);
-  const [activeTab, setActiveTab] = useState<'rental' | 'penginapan' | 'tourguide'>('rental');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userData.id) {
-      setError(t("book-err-msg-1"));
-      setLoading(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const [rentalRes, penginapanRes, tourguideRes] = await Promise.all([
-          fetch(`${API_URL}/booking/rental/me`, { credentials: "include" }).then((r) => r.json()),
-
-          fetch(`${API_URL}/booking/penginapan`, { credentials: "include" }).then((r) => r.json()),
-
-          fetch(`${API_URL}/booking/tour-guide/me`, { credentials: "include" }).then((r) => r.json()),
-        ]);
-
-        setRentalBookings(Array.isArray(rentalRes) ? rentalRes : []);
-        setPenginapanBookings(Array.isArray(penginapanRes) ? penginapanRes : []);
-        setTourGuideBookings(Array.isArray(tourguideRes) ? tourguideRes : []);
-
-        // console.log(rentalRes);
-        // console.log(penginapanRes);
-        // console.log(tourguideRes);
-      } catch (err) {
-        console.error(t("book-err-msg-2"), err);
-        setError(t("book-err-msg-3"));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [userData.id, t]);
+  const { activeTab, setActiveTab, status, setStatus, orders, setPage, setLimit } = useOrders(
+    "buyer",
+    { rental: "booking/rental/me", penginapan: "booking/penginapan", tourguide: "booking/tour-guide/me" },
+    !!userData.id
+  );
+  // Hanya tab yang terbuka yang dirender, jadi ketiganya membaca halaman yang sama.
+  const rows = orders.data?.data ?? [];
+  const rentalBookings = rows as BookingRental[];
+  const penginapanBookings = rows as BookingPenginapan[];
+  const tourGuideBookings = rows as BookingTourGuide[];
+  const failure = !userData.id ? t("book-err-msg-1") : orders.isError ? t("book-err-msg-3") : null;
 
   // helper function
-  const renderItemName = (item: string | { nama: string; name: string }) =>
-    typeof item === 'string' ? item : item.nama || item.name;
+  const renderItemName = (item: string | { nama: string; name: string } | null) =>
+    typeof item === 'string' ? item : item?.nama || item?.name || '-';
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -164,16 +132,6 @@ export default function PesananPage() {
 
       <div className="max-w-6xl mx-auto px-4 py-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto mb-4"></div>
-              <p className="text-muted-foreground">{t("book-loading")}</p>
-            </div>
-          ) : error ? (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-              <p className="text-red-600 dark:text-red-400">{error}</p>
-            </div>
-          ) : (
             <>
               {/* Tab Navigation */}
               <div className="bg-card rounded-lg border border-border p-6">
@@ -193,7 +151,7 @@ export default function PesananPage() {
                     className={`flex items-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
                       activeTab === 'rental'
                         ? 'bg-emerald-500 text-white shadow-lg'
-                        : 'bg-muted text-muted-foreground hover:bg-emerald-500 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
+                        : 'bg-muted text-muted-foreground hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
                     }`}
                   >
                     <Car className="w-4 h-4" />
@@ -204,7 +162,7 @@ export default function PesananPage() {
                     className={`flex items-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
                       activeTab === 'penginapan'
                         ? 'bg-emerald-500 text-white shadow-lg'
-                        : 'bg-muted text-muted-foreground hover:bg-emerald-500 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
+                        : 'bg-muted text-muted-foreground hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
                     }`}
                   >
                     <Home className="w-4 h-4" />
@@ -215,15 +173,39 @@ export default function PesananPage() {
                     className={`flex items-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
                       activeTab === 'tourguide'
                         ? 'bg-emerald-500 text-white shadow-lg'
-                        : 'bg-muted text-muted-foreground hover:bg-emerald-500 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
+                        : 'bg-muted text-muted-foreground hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/20'
                     }`}
                   >
                     <User className="w-4 h-4" />
                     {t("book-tg-btn")}
                   </button>
+                  <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+                    {t("filter-status-label")}
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      className="h-11 rounded-lg border border-border bg-card px-3 text-foreground"
+                    >
+                      <option value="">{t("filter-status-all")}</option>
+                      {ORDER_STATUSES.map((value) => (
+                        <option key={value} value={value}>{getStatusText(value)}</option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
 
+              {failure ? (
+                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                  <p className="text-red-600 dark:text-red-400">{failure}</p>
+                </div>
+              ) : orders.isPending ? (
+                <div className="text-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">{t("book-loading")}</p>
+                </div>
+              ) : (
+                <>
               {/* Rental Bookings */}
               {activeTab === 'rental' && (
                 <div className="space-y-4">
@@ -234,7 +216,7 @@ export default function PesananPage() {
                   {rentalBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <Car className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("book-rental-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-rental-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -293,7 +275,7 @@ export default function PesananPage() {
                   {penginapanBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <Home className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("book-acc-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-acc-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -360,7 +342,7 @@ export default function PesananPage() {
                   {tourGuideBookings.length === 0 ? (
                     <div className="text-center py-12 bg-card rounded-lg border border-border">
                       <User className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">{t("book-tg-p")}</p>
+                      <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-tg-p")}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -413,8 +395,10 @@ export default function PesananPage() {
                   )}
                 </div>
               )}
+              {orders.data && <Pagination {...orders.data} onPage={setPage} onLimit={setLimit} />}
+                </>
+              )}
             </>
-          )}
         </motion.div>
       </div>
 

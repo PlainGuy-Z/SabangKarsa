@@ -7,6 +7,8 @@ import type { UserData } from '@/types/userData';
 import type { EditData } from '@/pages/layanan/dashboard/DashboardPage';
 import { saveListing } from '@/lib/listing';
 import "../../i18n/i18n"
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshListings } from "@/lib/listingQueries";
 
 interface TourGuideData {
   name: string;
@@ -45,6 +47,7 @@ export default function TourGuideForm({ user, setActiveForm, editData, setter }:
 
   const [preview, setPreview] = useState<string | null>(null);
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
@@ -110,7 +113,7 @@ export default function TourGuideForm({ user, setActiveForm, editData, setter }:
         name: '', no_hp: '', instagram: '', kataKata: '', wilayah: '', harga: '', foto: null
       });
       setPreview(null);
-      window.location.reload();
+      void refreshListings(queryClient);
     } catch (e) {
       console.error(t("tgf-err-msg"), e);
       alert(`${t("listing-save-failed")}: ${(e as Error).message}`);

@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { CarFront, Phone, ArrowLeft, Shield } from "lucide-react";
 import { Navbar } from "@/components/layouts/navbar";
@@ -8,6 +7,8 @@ import { NotFound } from "@/pages/NotFound";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import "./DetailRentalPage.css";
@@ -30,28 +31,15 @@ interface Rental {
 
 export default function DetailRentalPage() {
   const { id } = useParams<{ id: string }>();
-  const [rental, setRental] = useState<Rental | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: rental = null, isPending: loading } = useQuery({
+    queryKey: ["listing", "rental", id],
+    queryFn: () => fetchListing(`rental/${id}`).then(readResponse<Rental>),
+  });
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
   const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const fetchRental = async () => {
-      try {
-        const res = await fetchListing(`rental/${id}`);
-        const data = await res.json();
-        setRental(data);
-      } catch (err) {
-        console.error(t("dr-err-msg-1"), err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRental();
-  }, [id, t]);
 
   if (loading) {
     return (

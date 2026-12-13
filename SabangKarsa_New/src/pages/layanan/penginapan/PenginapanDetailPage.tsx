@@ -8,6 +8,8 @@ import { NotFound } from "@/pages/NotFound";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
 import { API_URL } from "@/lib/api";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
@@ -15,8 +17,11 @@ import "./PenginapanDetailPage.css";
 
 export default function PenginapanDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [penginapan, setPenginapan] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: penginapan = null, isPending: loading } = useQuery({
+    queryKey: ["listing", "penginapan", id],
+    queryFn: () => fetchListing(`penginapan/${id}`).then(readResponse<any>),
+  });
+  const queryClient = useQueryClient();
   const [userRating, setUserRating] = useState(0);
   const [hasRated, setHasRated] = useState(false);
   const localStorageKey = `rated_penginapan_${id}`;
@@ -27,25 +32,11 @@ export default function PenginapanDetailPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchDetail = async () => {
-      try {
-        const res = await fetchListing(`penginapan/${id}`);
-        const data = await res.json();
-
-        setPenginapan(data);
-      } catch (error) {
-        console.error(t("pd-err-msg-1"), error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetail();
-
     // Cek kalau user sudah pernah kasih rating
     if (localStorage.getItem(localStorageKey)) {
       setHasRated(true);
     }
-  }, [id, localStorageKey, t]);
+  }, [localStorageKey]);
 
   const handleSubmitRating = async () => {
     if (!userRating) return;
@@ -70,10 +61,7 @@ export default function PenginapanDetailPage() {
       alert(response.status === 409 ? t("pd-rate-done") : t("pd-thanks"));
       
       // refresh data
-      const res = await fetchListing(`penginapan/${id}`);
-      const data = await res.json();
-
-      setPenginapan(data);
+      await queryClient.invalidateQueries({ queryKey: ["listing", "penginapan", id] });
     } catch (error) {
       console.error(`${t("pd-err-msg-2")}:`, error);
       alert(t("pd-err-msg-2"));
@@ -86,7 +74,7 @@ export default function PenginapanDetailPage() {
     );
   }
 
-  if (penginapan.error) {
+  if (!penginapan || penginapan.error) {
     return (
       <NotFound title="Data" message={t("pd-not-found")} buttonText={t("back-btn")} buttonRoute="/layanan/penginapan" />
     );

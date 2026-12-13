@@ -19,6 +19,9 @@ interface DataTableProps {
   loading?: boolean;
   onRowClick?: (row: any) => void;
   emptyMessage?: string;
+  toolbar?: React.ReactNode;
+  footer?: React.ReactNode;
+  startIndex?: number;
 }
 
 export function DataTable({ 
@@ -28,50 +31,12 @@ export function DataTable({
   data, 
   loading = false, 
   onRowClick,
-  emptyMessage = localStorage.getItem("language") === "ID" ? "Tidak ada data ditemukan" : "No data found"
+  emptyMessage = localStorage.getItem("language") === "ID" ? "Tidak ada data ditemukan" : "No data found",
+  toolbar,
+  footer,
+  startIndex = 0
 }: DataTableProps) {
   const { t } = useTranslation();
-
-  if (loading) {
-    return (
-      <div className="bg-admin-card rounded-lg border border-admin overflow-hidden">
-        <div className="px-6 py-4 border-b border-admin">
-          <h2 className="text-lg font-semibold text-admin">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-sm text-admin-muted">
-              {subtitle}
-            </p>
-          )}
-        </div>
-        <div className="p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-muted-foreground dark:text-muted-foreground mt-4">{t("admin-dt-loading")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <div className="bg-admin-card rounded-lg border border-admin overflow-hidden">
-        <div className="px-6 py-4 border-b border-admin">
-          <h2 className="text-lg font-semibold text-admin">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-sm text-admin-muted">
-              {subtitle}
-            </p>
-          )}
-        </div>
-        <div className="p-8 text-center">
-          <p className="text-admin-muted">{emptyMessage}</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <motion.div
@@ -79,17 +44,30 @@ export function DataTable({
       animate={{ opacity: 1, y: 0 }}
       className="bg-admin-card rounded-lg border border-admin overflow-hidden"
     >
-      <div className="px-6 py-4 border-b border-admin">
-        <h2 className="text-lg font-semibold text-admin">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="text-sm text-admin-muted">
-            {subtitle}
-          </p>
-        )}
+      <div className="px-6 py-4 border-b border-admin space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-admin">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="text-sm text-admin-muted">
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {toolbar}
       </div>
-      
+
+      {loading ? (
+        <div className="p-8 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto"></div>
+          <p className="text-muted-foreground dark:text-muted-foreground mt-4">{t("admin-dt-loading")}</p>
+        </div>
+      ) : data.length === 0 ? (
+        <div className="p-8 text-center">
+          <p className="text-admin-muted">{emptyMessage}</p>
+        </div>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-muted/30 dark:bg-muted/30">
@@ -116,12 +94,12 @@ export function DataTable({
                 key={row._id || index}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: index * 0.05 }}
+                transition={{ delay: Math.min(index, 10) * 0.03 }}
                 className="hover:bg-muted/20 dark:hover:bg-muted/20 transition-colors cursor-pointer"
                 onClick={() => onRowClick?.(row)}
               >
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-foreground dark:text-foreground">
-                  {index + 1}
+                  {startIndex + index + 1}
                 </td>
                 {columns.map((column) => (
                   <td
@@ -151,6 +129,9 @@ export function DataTable({
           </tbody>
         </table>
       </div>
+      )}
+
+      {footer && <div className="border-t border-admin px-4">{footer}</div>}
     </motion.div>
   );
 }

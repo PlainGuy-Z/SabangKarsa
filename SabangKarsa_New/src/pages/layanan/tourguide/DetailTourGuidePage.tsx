@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { Phone, MapPin, Instagram, ArrowLeft, User } from "lucide-react";
 import { Navbar } from "@/components/layouts/navbar";
@@ -8,6 +7,8 @@ import { NotFound } from "@/pages/NotFound";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import "./DetailTourGuidePage.css";
@@ -31,27 +32,14 @@ interface TourGuide {
 export default function DetailTourGuidePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [guide, setGuide] = useState<TourGuide | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: guide = null, isPending: loading } = useQuery({
+    queryKey: ["listing", "tourguides", id],
+    queryFn: () => fetchListing(`tourguides/${id}`).then(readResponse<TourGuide>),
+  });
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
   const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
   const isEn = i18n.language.toLowerCase().startsWith("en");
-
-  useEffect(() => {
-    const fetchGuide = async () => {
-      try {
-        const res = await fetchListing(`tourguides/${id}`);
-        const data = await res.json();
-        setGuide(data);
-      } catch (err) {
-        console.error(t("dtg-err-msg"), err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchGuide();
-  }, [id, t]);
 
   if (loading) {
     return (
