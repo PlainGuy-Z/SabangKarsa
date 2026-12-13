@@ -1,4 +1,4 @@
-﻿.sk-nav { position: fixed; z-index: 50; inset: 0 0 auto; padding: 0 28px; color: #fff; isolation: isolate; pointer-events: none; }
+.sk-nav { position: fixed; z-index: 50; inset: 0 0 auto; padding: 0 28px; color: #fff; isolation: isolate; pointer-events: none; }
 .sk-nav::before { content: ""; position: absolute; inset: 0 0 -65px; background: linear-gradient(180deg, rgba(5, 28, 29, .83), rgba(5, 28, 29, .6) 48%, transparent); z-index: -1; pointer-events: none; transition: opacity 320ms ease; }
 .sk-nav--floating::before { opacity: 0; }
 .sk-nav-shell { max-width: 1328px; margin: 0 auto; position: relative; pointer-events: auto; border: 1px solid transparent; border-radius: 18px; transform: translateY(14px); transition: transform 360ms cubic-bezier(.22, 1, .36, 1), border-radius 360ms ease, background-color 320ms ease, box-shadow 320ms ease, border-color 320ms ease, color 320ms ease; }
@@ -63,6 +63,21 @@
   .sk-nav-language .lucide-globe, .sk-nav-language .lucide-chevron-down { display: none; }
   .sk-nav-actions > button { padding: 0 8px; min-width: 40px; }
   .sk-nav-mobile { padding-inline: 14px; }
+}
+@media (max-width: 420px) {
+  .sk-nav { padding: 0 10px; }
+  .sk-nav-row { min-height: 60px; padding: 0 10px; gap: 6px; }
+  .sk-brand { font-size: 15px; gap: 6px; min-width: 0; }
+  .sk-brand img { width: 28px; height: 28px; }
+  .sk-brand .sk-brand-usk { width: 38px; height: 38px; }
+  .sk-brand small { font-size: 6.5px; letter-spacing: 1.3px; margin-top: 3px; }
+  .sk-nav-actions > button, .sk-nav-actions .sk-nav-disclosure > button { min-width: 36px; min-height: 40px; padding: 0 6px; }
+}
+@media (max-width: 350px) {
+  .sk-brand { font-size: 14px; gap: 5px; }
+  .sk-brand img { width: 26px; height: 26px; }
+  .sk-brand .sk-brand-usk { width: 30px; height: 30px; }
+  .sk-brand small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sk-nav *, .sk-nav *::after, .sk-nav::before { animation: none !important; transition: none !important; }

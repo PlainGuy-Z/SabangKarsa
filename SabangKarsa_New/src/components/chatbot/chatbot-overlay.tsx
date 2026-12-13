@@ -11,6 +11,7 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
     const outputRef = useRef<HTMLDivElement | null>(null);
     const [overlayHeight, setOverlayHeight] = useState<number>(0);
     const [overlayWidth, setOverlayWidth] = useState<number>(580);
+    const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => typeof window !== "undefined" && window.innerWidth < 640);
     const localMessages = localStorage.getItem("chatbot") || "{\"user\": [], \"bot\": []}";
     const messages = JSON.parse(localMessages) as ChatbotMessages;
     const tempElements: React.ReactNode[] = [];
@@ -69,7 +70,7 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
                 const buttonPosY = window.innerHeight - buttonRect.bottom;
                 const buttonStyle = window.getComputedStyle(buttonEl as Element);
                 const buttonPT = Number(buttonStyle.getPropertyValue("padding-top").replace("px", "")) || 16;
-                const height = Math.max(400, windowHeight - navbarHeight - buttonRect.height - buttonPosY - (buttonPT * 2) - 32); // Added margin and minimum height
+                const height = Math.max(280, windowHeight - navbarHeight - buttonRect.height - buttonPosY - (buttonPT * 2) - 24); // Added margin and minimum height
                 
                 setOverlayHeight(height);
             } else {
@@ -90,10 +91,12 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
             const currentWidth = window.innerWidth;
 
             if (currentWidth < 640) {
-                // For mobile, use most of the screen width with some padding
+                setIsMobileViewport(true);
+                // For mobile, use most of the screen width with equal 16px side padding
                 const padding = 32; // 16px on each side
                 setOverlayWidth(currentWidth - padding);
             } else {
+                setIsMobileViewport(false);
                 // For desktop, use fixed width
                 setOverlayWidth(580);
             }
@@ -117,8 +120,8 @@ export const ChatbotOverlay = forwardRef<HTMLDivElement, { showOverlay: boolean,
             style={{ 
                 height: overlayHeight > 0 ? `${overlayHeight}px` : '500px', 
                 width: `${overlayWidth}px`,
-                right: '24px',
-                bottom: '96px' // 6rem = 96px for bottom-24
+                right: isMobileViewport ? '16px' : '24px',
+                bottom: isMobileViewport ? '80px' : '96px'
             }}
         >
             <div className="flex flex-col w-full h-full">

@@ -1,5 +1,6 @@
 .explore-page > section:first-of-type {
   isolation: isolate;
+  overflow: hidden;
 }
 
 .explore-page .explore-card {

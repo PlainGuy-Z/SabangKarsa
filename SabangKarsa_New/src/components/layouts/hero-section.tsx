@@ -36,8 +36,8 @@ export function HeroSection() {
           playsInline
           className="w-full h-full object-cover"
         >
-          <source src={videoBgWebm} type="video/webm" />
           <source src={videoBgMP4} type="video/mp4" />
+          <source src={videoBgWebm} type="video/webm" />
         </video>
         {/* Theme-adaptive overlay */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/70 to-primary/50 dark:from-background/80 dark:to-background/60"></div>
