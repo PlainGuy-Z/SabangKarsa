@@ -221,7 +221,7 @@ export function RegisterPage() {
                         value={formData.name}
                         onChange={handleInputChange}
                         placeholder={t("reg-name-ph")}
-                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                         required
                       />
                     </div>
@@ -240,7 +240,7 @@ export function RegisterPage() {
                         value={formData.email}
                         onChange={handleInputChange}
                         placeholder={t("reg-email-ph")}
-                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                         required
                       />
                     </div>
@@ -261,7 +261,7 @@ export function RegisterPage() {
                         value={formData.password}
                         onChange={handleInputChange}
                         placeholder={t("reg-pass-ph")}
-                        className="w-full pl-8 pr-8 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                        className="w-full pl-8 pr-8 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                         required
                         minLength={6}
                       />
@@ -292,7 +292,7 @@ export function RegisterPage() {
                         value={formData.confirmPassword}
                         onChange={handleInputChange}
                         placeholder={t("reg-pass-verif-ph")}
-                        className="w-full pl-8 pr-8 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                        className="w-full pl-8 pr-8 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                         required
                       />
                       <button
@@ -322,7 +322,7 @@ export function RegisterPage() {
                       name="role"
                       value={formData.role}
                       onChange={handleInputChange}
-                      className="w-full px-2 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                      className="w-full px-2 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                       required
                     >
                       <option value="">{t("reg-role-op-1")}</option>
@@ -344,7 +344,7 @@ export function RegisterPage() {
                         value={formData.no_hp}
                         onChange={handleInputChange}
                         placeholder={t("reg-phone-ph")}
-                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                        className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                         required
                       />
                     </div>
@@ -364,7 +364,7 @@ export function RegisterPage() {
                       onChange={handleInputChange}
                       placeholder={t("reg-addr-ph")}
                       rows={2}
-                      className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200 resize-none"
+                      className="w-full pl-8 pr-2 py-2 text-sm bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200 resize-none"
                       required
                     />
                   </div>
@@ -394,7 +394,7 @@ export function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/login")}
-                    className="ml-1 text-secondary hover:text-secondary/80 transition-colors font-medium"
+                    className="ml-1 text-primary hover:text-primary/80 transition-colors font-medium"
                   >
                     {t("reg-login-hl")}
                   </button>

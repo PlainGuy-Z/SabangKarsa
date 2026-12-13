@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+/* dark: follows the theme toggle (the .dark class), not the operating system. */
+@custom-variant dark (&:is(.dark *));
+
+/* Exposes the variables below as Tailwind colours, e.g. bg-primary. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
 :root {
   --radius: 0.65rem;
   /* LIGHT THEME: Dominan putih dengan aksen emerald */
@@ -24,7 +50,7 @@
 
   /* Muted abu-abu terang */
   --muted: oklch(0.96 0.002 150);
-  --muted-foreground: oklch(0.45 0.02 150);
+  --muted-foreground: oklch(0.4 0.02 150);
 
   /* Accent putih dengan border emerald */
   --accent: oklch(0.98 0.005 150);
@@ -35,7 +61,7 @@
   --destructive-foreground: oklch(1 0 0);
 
   /* Border abu-abu terang */
-  --border: oklch(0.9 0.002 150);
+  --border: oklch(0.86 0.006 170);
   --input: oklch(1 0 0);
 
   /* Ring emerald untuk focus */
@@ -95,15 +121,15 @@
   --primary-foreground: #0e2a2a;
 
   /* Secondary hitam medium */
-  --secondary: #2a2a2a;
+  --secondary: #1f4747;
   --secondary-foreground: oklch(0.98 0.005 150);
 
   /* Muted hitam gelap */
-  --muted: #1a1a1a;
-  --muted-foreground: oklch(0.7 0.005 150);
+  --muted: #173839;
+  --muted-foreground: oklch(0.84 0.012 170);
 
   /* Accent hitam medium */
-  --accent: #222222;
+  --accent: #1f4747;
   --accent-foreground: oklch(0.98 0.005 150);
 
   /* Destructive tetap merah */
@@ -111,7 +137,7 @@
   --destructive-foreground: oklch(0.98 0.005 150);
 
   /* Border hitam gelap */
-  --border: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.22);
   --input: #0e2a2a;
 
   /* Ring putih untuk focus */
@@ -266,10 +292,10 @@ button, a, select, option, input[type="button"], input[type="submit"], input[typ
 
 :root[class~="dark"] {
   --admin-bg: oklch(0.08 0.01 150);
-  --admin-card: oklch(0.1 0.01 150);
-  --admin-border: oklch(0.2 0.02 150);
-  --admin-text: oklch(0.9 0.01 150);
-  --admin-text-muted: oklch(0.65 0.01 150);
+  --admin-card: oklch(0.17 0.012 170);
+  --admin-border: oklch(0.34 0.02 170);
+  --admin-text: oklch(0.95 0.01 150);
+  --admin-text-muted: oklch(0.77 0.01 150);
 }
 
 .bg-admin {
@@ -1016,6 +1042,7 @@ button, a, select, option, input[type="button"], input[type="submit"], input[typ
 @layer base {
   * {
     box-sizing: border-box;
+    @apply border-border outline-ring/50;
   }
 
   body {
@@ -1175,4 +1202,45 @@ body {
 :root[class~="dark"] .card-border-hover:hover {
   border-color: oklch(85.883% 0.03713 172.778 / 0.4);
   box-shadow: 0 0 0 1px oklch(47.981% 0.07807 204.436 / 0.2), 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 10px 10px -5px rgb(0 0 0 / 0.2);
+}
+
+/* ------------------------------------------------------------------
+   Keterbacaan. Letakkan setelah override emerald di atas.
+   ------------------------------------------------------------------ */
+
+/* Teks dan ikon teal di latar gelap. */
+.dark .text-emerald-700:not(:where(.bg-white)),
+.dark .dark\:text-emerald-300,
+.dark .dark\:text-emerald-400 {
+  color: oklch(0.83 0.09 195) !important;
+}
+
+.dark .gradient-text,
+.dark .gradient-text-alt {
+  background-image: linear-gradient(135deg, oklch(0.87 0.08 195), oklch(0.72 0.1 195));
+}
+
+/* bg-emerald-50 tetap terang di kedua tema, jadi teksnya harus gelap. */
+.bg-emerald-50.text-emerald-700,
+.bg-emerald-50.text-emerald-900,
+.bg-emerald-50.dark\:text-emerald-300,
+.bg-emerald-50 .text-emerald-700 {
+  color: oklch(0.34 0.06 204) !important;
+}
+
+:root:not(.dark) .bg-emerald-100.text-emerald-800,
+:root:not(.dark) .alert-success .text-emerald-800 {
+  color: oklch(0.36 0.065 204) !important;
+}
+
+.dark .text-red-600 {
+  color: oklch(0.72 0.17 25);
+}
+
+:root:not(.dark) .text-emerald-500 {
+  color: oklch(0.45 0.08 170);
+}
+
+:root:not(.dark) .form-icon {
+  color: oklch(0.42 0.07 205);
 }

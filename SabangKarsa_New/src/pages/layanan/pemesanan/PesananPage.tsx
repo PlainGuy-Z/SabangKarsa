@@ -154,8 +154,8 @@ export default function PesananPage() {
               <ArrowLeft className="w-4 h-4" /> {t("book-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("book-header")}</h1>
-              <p className="text-muted-foreground">{t("book-line")}</p>
+              <h1 className="text-2xl font-bold">{t("book-header")}</h1>
+              <p>{t("book-line")}</p>
             </div>
           </div>
           <ThemeToggle />

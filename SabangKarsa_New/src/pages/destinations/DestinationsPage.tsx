@@ -247,7 +247,7 @@ export function DestinationsPage() {
                     <Camera className="w-16 h-16 text-muted-foreground" />
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
-                  <div className="absolute top-4 right-4 bg-black/20 backdrop-blur-sm rounded-lg px-3 py-1 flex items-center">
+                  <div className="absolute top-4 right-4 bg-black/55 backdrop-blur-sm rounded-lg px-3 py-1 flex items-center">
                     <Star className="w-4 h-4 text-yellow-400 mr-1" />
                     <span className="text-sm font-medium text-white">
                       {destination.rating}

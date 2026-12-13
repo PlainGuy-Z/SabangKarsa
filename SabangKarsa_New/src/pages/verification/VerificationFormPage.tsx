@@ -149,8 +149,8 @@ export function VerificationFormPage() {
               <ArrowLeft className="w-4 h-4" /> {t("vf-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("vf-header")}</h1>
-              <p className="text-muted-foreground">{t("vf-line")}</p>
+              <h1 className="text-2xl font-bold">{t("vf-header")}</h1>
+              <p>{t("vf-line")}</p>
             </div>
           </div>
           <ThemeToggle />

@@ -153,13 +153,13 @@ export function DestinationDetailPage() {
                   transition={{ duration: 0.6, delay: 0.6 }}
                 >
                   <div className="flex items-center gap-2 bg-white/10 dark:bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20 dark:border-white/10">
-                    <MapPin className="w-4 h-4 text-emerald-900 dark:text-emerald-400" />
+                    <MapPin className="w-4 h-4 text-emerald-200" />
                     <span className="text-white/90 dark:text-white/80 font-medium">
                       {destination.location}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 bg-white/10 dark:bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20 dark:border-white/10">
-                    <Clock className="w-4 h-4 text-emerald-900 dark:text-emerald-400" />
+                    <Clock className="w-4 h-4 text-emerald-200" />
                     <span className="text-white/90 dark:text-white/80 font-medium">
                       {destination.openTime}
                     </span>

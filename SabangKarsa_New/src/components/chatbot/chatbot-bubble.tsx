@@ -101,7 +101,7 @@ export function BotBubble({
         ) : (
           <div className="flex items-center gap-2">
             <DotLoader size={16} color="oklch(0.4771 0.0777 205.67)" />
-            <span className={`${theme === "light" ? "text-gray-500" : "text-gray-400"} text-sm`}>
+            <span className={`${theme === "light" ? "text-gray-600" : "text-gray-300"} text-sm`}>
               {t("chatbot-loading")}
             </span>
           </div>

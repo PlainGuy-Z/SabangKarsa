@@ -197,7 +197,7 @@ export function LoginPage() {
                       value={formData.email}
                       onChange={handleInputChange}
                       placeholder={t("login-email-ph")}
-                      className="w-full pl-10 pr-3 py-3 bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                      className="w-full pl-10 pr-3 py-3 bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                       required
                     />
                   </div>
@@ -216,7 +216,7 @@ export function LoginPage() {
                       value={formData.password}
                       onChange={handleInputChange}
                       placeholder={t("login-pass-ph")}
-                      className="w-full pl-10 pr-10 py-3 bg-input/50 backdrop-blur-sm border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
+                      className="w-full pl-10 pr-10 py-3 bg-input/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring focus:bg-input transition-all duration-200"
                       required
                     />
                     <button
@@ -257,7 +257,7 @@ export function LoginPage() {
                   <button
                     type="button"
                     onClick={() => navigate("/register")}
-                    className="ml-1 text-secondary hover:text-secondary/80 transition-colors font-medium"
+                    className="ml-1 text-primary hover:text-primary/80 transition-colors font-medium"
                   >
                     {t("login-reg-hl")}
                   </button>

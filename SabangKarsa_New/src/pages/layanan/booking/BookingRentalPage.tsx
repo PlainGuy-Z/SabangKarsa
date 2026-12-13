@@ -110,8 +110,8 @@ export default function BookingRentalPage() {
               <ArrowLeft className="w-4 h-4" /> {t("br-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("br-header")}</h1>
-              <p className="text-muted-foreground">{t("br-line")}</p>
+              <h1 className="text-2xl font-bold">{t("br-header")}</h1>
+              <p>{t("br-line")}</p>
             </div>
           </div>
           <ThemeToggle />
@@ -151,7 +151,7 @@ export default function BookingRentalPage() {
                       <span className="text-2xl font-bold text-emerald-800 dark:text-emerald-400">
                         Rp {rental.harga?.toLocaleString()}
                       </span>
-                      <span className="text-sm text-emerald-700 dark:text-emerald-300 ml-2">{t("br-per-day")}</span>
+                      <span className="text-sm text-emerald-100 ml-2">{t("br-per-day")}</span>
                     </div>
                   </div>
                 </div>

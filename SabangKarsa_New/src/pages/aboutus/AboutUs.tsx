@@ -33,7 +33,7 @@ export function AboutUs() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="isolate min-h-screen bg-background">
       <Navbar id="navbar" />
 
       {/* Hero Section */}

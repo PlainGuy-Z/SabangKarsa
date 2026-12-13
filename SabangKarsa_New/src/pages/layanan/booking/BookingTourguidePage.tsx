@@ -101,8 +101,8 @@ export default function BookingTourguidePage() {
                 <ArrowLeft className="w-4 h-4" /> {t("btg-back-btn")}
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{t("btg-header")}</h1>
-                <p className="text-muted-foreground">{t("btg-line")}</p>
+                <h1 className="text-2xl font-bold">{t("btg-header")}</h1>
+                <p>{t("btg-line")}</p>
               </div>
             </div>
             <ThemeToggle />
@@ -128,8 +128,8 @@ export default function BookingTourguidePage() {
               <ArrowLeft className="w-4 h-4" /> {t("btg-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("btg-header")}</h1>
-              <p className="text-muted-foreground">{t("btg-line")}</p>
+              <h1 className="text-2xl font-bold">{t("btg-header")}</h1>
+              <p>{t("btg-line")}</p>
             </div>
           </div>
           <ThemeToggle />
@@ -168,7 +168,7 @@ export default function BookingTourguidePage() {
                   <span className="text-2xl font-bold text-emerald-800 dark:text-emerald-400">
                     Rp {tourGuide.harga.toLocaleString()}
                   </span>
-                  <span className="text-sm text-emerald-700 dark:text-emerald-300 ml-2">{t("btg-per-day")}</span>
+                  <span className="text-sm text-emerald-100 ml-2">{t("btg-per-day")}</span>
                 </div>
               </div>
             </div>

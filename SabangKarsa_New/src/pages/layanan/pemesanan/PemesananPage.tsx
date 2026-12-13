@@ -160,8 +160,8 @@ export default function PemesananPage() {
               <ArrowLeft className="w-4 h-4" /> {t("usrbook-back-btn")}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">{t("usrbook-header")}</h1>
-              <p className="text-muted-foreground">{t("usrbook-line")}</p>
+              <h1 className="text-2xl font-bold">{t("usrbook-header")}</h1>
+              <p>{t("usrbook-line")}</p>
             </div>
           </div>
           <ThemeToggle />
