@@ -45,10 +45,11 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [selectedVerifikasi, setSelectedVerifikasi] = useState<Verifikasi | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const selectedVerifikasi = selectedUser?.verifikasi;
 
-  const fetchUsers = async (translator: TFunction<"translation", undefined>) => {
-    setLoading(true);
+  const fetchUsers = async (translator: TFunction<"translation", undefined>, silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_URL}/admin/users`, { credentials: "include" });
@@ -69,11 +70,12 @@ export default function AdminDashboard() {
     fetchUsers(t);
   }, [t]);
 
-  const updateUserRole = async (userId: string, newRole: string) => {
+  const updateUserRole = async (user: User, newRole: string, roleLabel: string) => {
+    if (!window.confirm(t("ad-role-confirm", { name: user.name, role: roleLabel }))) return;
     setError(null);
     setSuccess(null);
     try {
-      const res = await fetch(`${API_URL}/admin/users/${userId}/role`, {
+      const res = await fetch(`${API_URL}/admin/users/${user._id}/role`, {
         method: 'PUT',
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -85,7 +87,7 @@ export default function AdminDashboard() {
         throw new Error(t("ad-msg-6"));
       }
       setSuccess(t("ad-msg-7"));
-      fetchUsers(t);
+      fetchUsers(t, true);
     } catch (err: any) {
       setError(err.message || t("ad-msg-3"));
     }
@@ -103,8 +105,8 @@ export default function AdminDashboard() {
       });
       if (!res.ok) throw new Error(t("ad-msg-8"));
       setSuccess(t("ad-msg-9"));
-      setSelectedVerifikasi(null);
-      fetchUsers(t);
+      setSelectedUser(null);
+      fetchUsers(t, true);
     } catch (err: any) {
       setError(err.message || t("ad-msg-3"));
     }
@@ -123,13 +125,8 @@ export default function AdminDashboard() {
           subtitle={t("ad-header-sub")}
         />
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-auto p-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-          >
+        {(error || success) && (
+          <div className="px-6 pt-4 space-y-3" role="status">
             {/* Alert Messages */}
             {error && (
               <motion.div
@@ -144,7 +141,7 @@ export default function AdminDashboard() {
                 <p className="text-red-600 dark:text-red-400 mt-1">{error}</p>
               </motion.div>
             )}
-            
+          
             {success && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -158,7 +155,16 @@ export default function AdminDashboard() {
                 <p className="text-emerald-600 dark:text-emerald-400 mt-1">{success}</p>
               </motion.div>
             )}
+          </div>
+        )}
 
+        {/* Content Area */}
+        <div className="flex-1 overflow-auto p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <StatsCard
@@ -196,11 +202,7 @@ export default function AdminDashboard() {
               loading={loading}
               data={users}
               emptyMessage={t("ad-tab-1-err")}
-              onRowClick={(user) => {
-                if (user.verifikasi) {
-                  setSelectedVerifikasi(user.verifikasi);
-                }
-              }}
+              onRowClick={setSelectedUser}
               columns={[
                 {
                   key: 'name',
@@ -248,7 +250,7 @@ export default function AdminDashboard() {
                 {
                   key: 'verifikasi',
                   label: t("ad-tab-1-col-6"),
-                  render: (verifikasi) => (
+                  render: (verifikasi, user) => (
                     <div className="flex items-center gap-2">
                       {verifikasi ? (
                         <>
@@ -267,7 +269,7 @@ export default function AdminDashboard() {
                             variant="ghost"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedVerifikasi(verifikasi);
+                              setSelectedUser(user);
                             }}
                             className="p-1 h-6 w-6"
                           >
@@ -287,39 +289,25 @@ export default function AdminDashboard() {
                   label: t("ad-tab-1-col-7"),
                   render: (_, user) => (
                     <div className="flex flex-wrap gap-1">
-                      <Button 
-                        size="sm" 
-                        variant={user.role === 'buyer' ? 'default' : 'outline'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateUserRole(user._id, 'buyer');
-                        }}
-                        className="text-xs h-6 px-2"
-                      >
-                        {t("ad-role-1")}
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant={user.role === 'seller' ? 'default' : 'outline'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateUserRole(user._id, 'seller');
-                        }}
-                        className="text-xs h-6 px-2"
-                      >
-                        {t("ad-role-2")}
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant={user.role === 'admin' ? 'default' : 'outline'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateUserRole(user._id, 'admin');
-                        }}
-                        className="text-xs h-6 px-2"
-                      >
-                        {t("ad-role-3")}
-                      </Button>
+                      {(['buyer', 'seller', 'admin'] as const).map((role, i) => {
+                        const label = t(`ad-role-${i + 1}`);
+                        const current = user.role === role;
+                        return (
+                          <Button
+                            key={role}
+                            size="sm"
+                            variant="outline"
+                            disabled={current}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateUserRole(user, role, label);
+                            }}
+                            className={`text-xs h-6 px-2 ${current ? 'bg-emerald-600 text-white border-emerald-600 disabled:opacity-100' : ''}`}
+                          >
+                            {label}
+                          </Button>
+                        );
+                      })}
                     </div>
                   )
                 }
@@ -329,27 +317,27 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Detail Verifikasi */}
-      {selectedVerifikasi && (
+      {/* Detail Pengguna */}
+      {selectedUser && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-admin-card rounded-lg border border-admin w-full max-w-2xl relative shadow-xl"
+            className="bg-admin-card rounded-lg border border-admin w-full max-w-2xl max-h-full overflow-y-auto relative shadow-xl"
           >
             <div className="flex items-center justify-between p-6 border-b border-admin">
               <div>
                 <h2 className="text-lg font-semibold text-admin">
-                  {t("ad-verif-detail-h")}
+                  {t("ad-user-detail-h")}
                 </h2>
                 <p className="text-sm text-admin-muted">
-                  {t("ad-verif-detail-p")}
+                  {t("ad-user-detail-p")}
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setSelectedVerifikasi(null)}
+                onClick={() => setSelectedUser(null)}
                 className="p-2"
               >
                 <X className="w-4 h-4" />
@@ -357,107 +345,130 @@ export default function AdminDashboard() {
             </div>
 
             <div className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-sm font-medium text-admin mb-2">
-                      {t("ad-verif-status-h")}
-                    </h3>
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                      selectedVerifikasi?.status === 'pending'
-                        ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
-                        : selectedVerifikasi?.status === 'approved'
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                    }`}>
-                      {selectedVerifikasi?.status === 'pending' ? t("ad-verif-status-1") :
-                       selectedVerifikasi?.status === 'approved' ? t("ad-verif-status-2") : t("ad-verif-status-3")}
-                    </span>
+              <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                {[
+                  [t("ad-tab-1-col-1"), selectedUser.name],
+                  [t("ad-tab-1-col-2"), selectedUser.email],
+                  [t("ad-tab-1-col-3"), selectedUser.role],
+                  [t("ad-tab-1-col-4"), selectedUser.no_hp],
+                  [t("ad-tab-1-col-5"), selectedUser.alamat],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="font-medium text-admin">{label}</dt>
+                    <dd className="text-admin-muted break-words">{value || '-'}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {selectedVerifikasi ? (
+                <div className="space-y-6 pt-4 border-t border-admin">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-sm font-medium text-admin mb-2">
+                          {t("ad-verif-status-h")}
+                        </h3>
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                          selectedVerifikasi.status === 'pending'
+                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
+                            : selectedVerifikasi.status === 'approved'
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                            : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
+                        }`}>
+                          {selectedVerifikasi.status === 'pending' ? t("ad-verif-status-1") :
+                           selectedVerifikasi.status === 'approved' ? t("ad-verif-status-2") : t("ad-verif-status-3")}
+                        </span>
+                      </div>
+
+                      {selectedVerifikasi.catatan && (
+                        <div>
+                          <h3 className="text-sm font-medium text-admin mb-2">
+                            {t("ad-note")}
+                          </h3>
+                          <p className="text-sm text-admin-muted bg-admin p-3 rounded-lg">
+                            {selectedVerifikasi.catatan}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-medium text-admin">
+                        {t("ad-docs")}
+                      </h3>
+                      
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <span className="text-sm font-medium text-admin">{t("ad-ktp")}</span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/ktp`, '_blank')}
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            {t("ad-see-button")}
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                            <span className="text-sm font-medium text-admin">{t("ad-npwp")}</span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/npwp`, '_blank')}
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            {t("ad-see-button")}
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                            <span className="text-sm font-medium text-admin">{t("ad-bussiness")}</span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/dokumenBisnis`, '_blank')}
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            {t("ad-see-button")}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {selectedVerifikasi?.catatan && (
-                    <div>
-                      <h3 className="text-sm font-medium text-admin mb-2">
-                        {t("ad-note")}
-                      </h3>
-                      <p className="text-sm text-admin-muted bg-admin p-3 rounded-lg">
-                        {selectedVerifikasi.catatan}
-                      </p>
+                  {selectedVerifikasi.status === 'pending' && (
+                    <div className="flex gap-4 pt-4 border-t border-admin">
+                      <Button 
+                        onClick={() => updateVerifikasiStatus(selectedVerifikasi._id, 'approved')}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      >
+                        <CheckCircle className="w-4 h-4 mr-2" />
+                        {t("ad-approve-btn")}
+                      </Button>
+                      <Button 
+                        onClick={() => updateVerifikasiStatus(selectedVerifikasi._id, 'rejected')}
+                        className="flex-1 bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
+                      >
+                        <X className="w-4 h-4 mr-2" />
+                        {t("ad-reject-btn")}
+                      </Button>
                     </div>
                   )}
                 </div>
-
-                <div className="space-y-4">
-                  <h3 className="text-sm font-medium text-admin">
-                    {t("ad-docs")}
-                  </h3>
-                  
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm font-medium text-admin">{t("ad-ktp")}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/ktp`, '_blank')}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        {t("ad-see-button")}
-                      </Button>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-sm font-medium text-admin">{t("ad-npwp")}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/npwp`, '_blank')}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        {t("ad-see-button")}
-                      </Button>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-admin rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                        <span className="text-sm font-medium text-admin">{t("ad-bussiness")}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => selectedVerifikasi && window.open(`${API_URL}/admin/verifikasi/${selectedVerifikasi._id}/dokumen/dokumenBisnis`, '_blank')}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        {t("ad-see-button")}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {selectedVerifikasi?.status === 'pending' && (
-                <div className="flex gap-4 pt-4 border-t border-admin">
-                  <Button 
-                    onClick={() => selectedVerifikasi && updateVerifikasiStatus(selectedVerifikasi._id, 'approved')}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    {t("ad-approve-btn")}
-                  </Button>
-                  <Button 
-                    onClick={() => selectedVerifikasi && updateVerifikasiStatus(selectedVerifikasi._id, 'rejected')}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    {t("ad-reject-btn")}
-                  </Button>
-                </div>
+              ) : (
+                <p className="pt-4 border-t border-admin text-sm text-admin-muted">
+                  {t("ad-verif-status-h")}: {t("ad-verif-status-4")}
+                </p>
               )}
             </div>
           </motion.div>
