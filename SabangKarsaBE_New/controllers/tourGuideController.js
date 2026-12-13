@@ -2,6 +2,8 @@ const TourGuide = require("../models/TourGuide");
 const { sendError } = require("../utils/errors");
 const { sendListing } = require("../utils/listing-response");
 const { pickListingFields } = require("../utils/listing-fields");
+const { parsePaging } = require("../utils/pagination");
+const { listPage } = require("../utils/listing-page");
 
 // Buat tour guide
 exports.createTourGuide = async (req, res) => {
@@ -19,10 +21,19 @@ exports.createTourGuide = async (req, res) => {
 };
 
 const CONTACTS = ["no_hp"];
+const LISTING = {
+  contacts: CONTACTS,
+  searchFields: ["name", "kataKata", "wilayah"],
+  nameField: "name",
+  priceField: "harga",
+};
 
 // Ambil semua tour guide
 exports.getAllTourGuides = async (req, res) => {
   try {
+    const paging = parsePaging(req.query);
+    if (paging) return await listPage(req, res, paging, TourGuide, LISTING);
+
     const guides = await TourGuide.find().populate("penyedia", "name");
     sendListing(req, res, guides, CONTACTS);
   } catch (err) {

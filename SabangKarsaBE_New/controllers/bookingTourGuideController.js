@@ -5,6 +5,7 @@ const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/bo
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
 const { sendError } = require("../utils/errors");
+const { parsePaging, orderFilter, paginate } = require("../utils/pagination");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -80,6 +81,10 @@ exports.createBooking = async (req, res) => {
 // Ambil semua booking user
 exports.getUserBookings = async (req, res) => {
   try {
+    const paging = parsePaging(req.query);
+    if (paging) {
+      return res.json(await paginate(Booking, orderFilter(Booking, req.query, { user: req.user.id }), paging, { populate: "tourGuide" }));
+    }
     const data = await Booking.find({ user: req.user.id }).populate("tourGuide");
     res.json(data);
   } catch (err) {
@@ -116,6 +121,14 @@ exports.getBookingsForSeller = async (req, res) => {
     // Cari semua rental milik seller ini
     const tourguideSeller = await TourGuide.find({ penyedia: req.user.id }).select('_id');
     const tourguideIds = tourguideSeller.map(p => p._id);
+
+    const paging = parsePaging(req.query);
+    if (paging) {
+      const result = await paginate(Booking, orderFilter(Booking, req.query, { tourGuide: { $in: tourguideIds } }), paging, {
+        populate: [{ path: "user", select: "name email no_hp" }, { path: "tourGuide" }],
+      });
+      return res.status(200).json({ success: true, ...result });
+    }
 
     // Cari semua booking di mana tourGuide adalah user seller ini
     const bookings = await Booking.find({ tourGuide: { $in: tourguideIds } })

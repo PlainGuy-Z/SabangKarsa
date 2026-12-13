@@ -33,4 +33,6 @@ const tourGuideSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+tourGuideSchema.index({ penyedia: 1, createdAt: -1 });
+
 module.exports = mongoose.model("TourGuide", tourGuideSchema);
