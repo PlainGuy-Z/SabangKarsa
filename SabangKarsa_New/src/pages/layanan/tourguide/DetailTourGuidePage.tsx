@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
+import { rupiah } from "@/lib/format";
 import "./DetailTourGuidePage.css";
 
 interface TourGuide {
@@ -106,7 +107,7 @@ export default function DetailTourGuidePage() {
                 <div className="tdp-sidebar-price">
                   <span className="tdp-sidebar-price-label">{t("dtg-price")}</span>
                   <div className="tdp-sidebar-price-amount">
-                    Rp {guide.harga.toLocaleString()}
+                    {rupiah(guide.harga)}
                   </div>
                 </div>
 

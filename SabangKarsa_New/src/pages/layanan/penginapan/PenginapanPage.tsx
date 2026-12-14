@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
 import { useCatalog } from "@/hooks/useCatalog";
+import { rupiah } from "@/lib/format";
 import "./PenginapanPage.css";
 
 /* ── Facility icon map ─────────────────────────────────────── */
@@ -181,7 +182,7 @@ export function PenginapanPage() {
                       <div className="ppg-card-footer">
                         <div className="ppg-card-price">
                           <span className="ppg-card-price-amount">
-                            Rp{p.hargaPerMalam.toLocaleString("id-ID")}
+                            {rupiah(p.hargaPerMalam)}
                           </span>
                           <span className="ppg-card-price-unit">
                             / {isEn ? "night" : "malam"}

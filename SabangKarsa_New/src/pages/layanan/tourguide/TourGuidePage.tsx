@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
 import { useCatalog } from "@/hooks/useCatalog";
+import { rupiah } from "@/lib/format";
 import "./TourGuidePage.css";
 
 interface TourGuide {
@@ -136,7 +137,7 @@ export default function TourGuidePage() {
                       <div className="tgp-card-footer">
                         <div className="tgp-card-price">
                           <span className="tgp-card-price-amount">
-                            Rp{guide.harga.toLocaleString("id-ID")}
+                            {rupiah(guide.harga)}
                           </span>
                           <span className="tgp-card-price-unit">
                             / {isEn ? "day" : "hari"}

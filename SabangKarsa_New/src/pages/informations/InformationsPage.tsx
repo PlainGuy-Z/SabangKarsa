@@ -116,7 +116,7 @@ export function InformationsPage() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-EN", {
+    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-GB", {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -259,7 +259,7 @@ export function InformationsPage() {
                   <div className="absolute bottom-4 right-4 flex items-center gap-2 bg-black/50 backdrop-blur-sm text-white px-3 py-1 rounded-full">
                     <Eye className="w-4 h-4" />
                     <span className="text-sm">
-                      {info.views.toLocaleString(language?.toLowerCase() || "id")}
+                      {info.views.toLocaleString("id-ID")}
                     </span>
                   </div>
                 </div>

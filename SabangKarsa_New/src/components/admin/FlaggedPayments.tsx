@@ -5,13 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/Pagination";
 import { useClampPage, useListParams } from "@/hooks/useListParams";
 import { fetchFlagged, resolveFlagged, type FlaggedPayment } from "@/lib/flagged";
+import { formatDay, rupiah } from "@/lib/format";
 import "../../i18n/i18n";
-
-const rupiah = (value: number) => `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
 
 // Pembayaran yang tidak bisa diputuskan sistem dan harus dicek manusia.
 export function FlaggedPayments() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { params, page, limit, setPage, setLimit, setFilter } = useListParams();
   const kind = params.get("kind") || "";
@@ -89,7 +88,7 @@ export function FlaggedPayments() {
                   <td className="px-4 py-4">
                     <div className="font-medium">{row.item}</div>
                     <div className="text-muted-foreground">{kinds[row.kind]}</div>
-                    <div className="text-muted-foreground whitespace-nowrap">{row.from} / {row.to}</div>
+                    <div className="text-muted-foreground whitespace-nowrap">{row.from === "-" ? "-" : formatDay(row.from, i18n.language)} - {row.to === "-" ? "-" : formatDay(row.to, i18n.language)}</div>
                     <div className="text-xs text-muted-foreground">ID {row.id}</div>
                   </td>
                   <td className="px-4 py-4">

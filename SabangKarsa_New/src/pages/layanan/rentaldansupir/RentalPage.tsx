@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
 import { useCatalog } from "@/hooks/useCatalog";
+import { rupiah } from "@/lib/format";
 import "./RentalPage.css";
 
 interface Rental {
@@ -166,7 +167,7 @@ export function RentalPage() {
                       <div className="rpg-card-footer">
                         <div className="rpg-card-price">
                           <span className="rpg-card-price-amount">
-                            Rp{rental.harga.toLocaleString("id-ID")}
+                            {rupiah(rental.harga)}
                           </span>
                           <span className="rpg-card-price-unit">
                             / {isEn ? "day" : "hari"}

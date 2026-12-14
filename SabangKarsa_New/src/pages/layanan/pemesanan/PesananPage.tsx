@@ -10,6 +10,7 @@ import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
 import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
 import { QrisOrderLink, type QrisOrder } from "@/components/QrisOrderLink";
+import { formatDay, rupiah } from "@/lib/format";
 
 // Interfaces
 interface ResItem {
@@ -50,7 +51,7 @@ interface BookingTourGuide extends QrisOrder {
 export default function PesananPage() {
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   
   if (!userData.id || userData.role !== "buyer") {
     navigate(-1);
@@ -257,14 +258,14 @@ export default function PesananPage() {
                               <Calendar className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-rental-periode")}</span>
                               <span className="text-foreground">
-                                {new Date(booking.tanggalMulai).toLocaleDateString()} - {new Date(booking.tanggalSelesai).toLocaleDateString()}
+                                {formatDay(booking.tanggalMulai, i18n.language)} - {formatDay(booking.tanggalSelesai, i18n.language)}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
                               <CreditCard className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-rental-total")}</span>
                               <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                Rp {booking.totalHarga.toLocaleString()}
+                                {rupiah(booking.totalHarga)}
                               </span>
                             </div>
                           </div>
@@ -316,12 +317,12 @@ export default function PesananPage() {
                             <div className="flex items-center gap-2 text-sm">
                               <Calendar className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-acc-cin")}</span>
-                              <span className="text-foreground">{new Date(booking.check_in_date).toLocaleDateString()}</span>
+                              <span className="text-foreground">{formatDay(booking.check_in_date, i18n.language)}</span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
                               <Calendar className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-acc-cout")}</span>
-                              <span className="text-foreground">{new Date(booking.check_out_date).toLocaleDateString()}</span>
+                              <span className="text-foreground">{formatDay(booking.check_out_date, i18n.language)}</span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
                               <Home className="w-4 h-4 text-muted-foreground" />
@@ -332,7 +333,7 @@ export default function PesananPage() {
                               <CreditCard className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-acc-total")}</span>
                               <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                Rp {booking.total_harga.toLocaleString()}
+                                {rupiah(booking.total_harga)}
                               </span>
                             </div>
                           </div>
@@ -385,7 +386,7 @@ export default function PesananPage() {
                               <Calendar className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-tg-periode")}</span>
                               <span className="text-foreground">
-                                {new Date(booking.tanggalMulai).toLocaleDateString()} - {new Date(booking.tanggalSelesai).toLocaleDateString()}
+                                {formatDay(booking.tanggalMulai, i18n.language)} - {formatDay(booking.tanggalSelesai, i18n.language)}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
@@ -397,7 +398,7 @@ export default function PesananPage() {
                               <CreditCard className="w-4 h-4 text-muted-foreground" />
                               <span className="text-muted-foreground">{t("book-tg-total")}</span>
                               <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                Rp {booking.totalHarga.toLocaleString()}
+                                {rupiah(booking.totalHarga)}
                               </span>
                             </div>
                           </div>
