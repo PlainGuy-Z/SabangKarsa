@@ -213,6 +213,37 @@ for (const kind of KINDS) {
       }
     });
 
+    // Harga satuan dipilih agar totalnya tepat di batas, lalu satu rupiah di atasnya per satuan.
+    const priced = (total) => {
+      const units = kind.total / (kind.product.harga ?? kind.product.hargaPerMalam);
+      const price = total / units;
+      return { ...kind.product, ...(kind.product.harga ? { harga: price } : { hargaPerMalam: price }) };
+    };
+
+    test("QRIS: total tepat Rp10.000.000 diterima, di atasnya ditolak sebelum pesanan dibuat", async (t) => {
+      for (const [total, status, id] of [[10_000_000, 201, "a1"], [10_000_010, 400, "a2"], [45_000_000, 400, "a3"]]) {
+        const log = fakeDatabase(t, kind, { product: priced(total) });
+        fakeSettings(t, QRIS_ON);
+
+        const res = await send(t, kind.body, tokenFor({ id: `65f0000000000000000000${id}` }));
+
+        assert.equal(res.status, status, `${total}: ${JSON.stringify(res.body)}`);
+        assert.equal(log.created.length, status === 201 ? 1 : 0);
+        if (status === 400) assert.match(res.body.error, /Rp10\.000\.000/);
+      }
+    });
+
+    test("iPaymu tidak ikut dibatasi oleh batas QRIS", async (t) => {
+      const log = fakeDatabase(t, kind, { product: priced(45_000_000) });
+      const sent = fakeIpaymu(t, paymentPage);
+
+      const res = await send(t, kind.body, tokenFor({ id: "65f0000000000000000000a4" }));
+
+      assert.equal(res.status, 201);
+      assert.equal(log.created[0][kind.totalKey], 45_000_000);
+      assert.deepEqual(sent[0].body.price, ["45000000"]);
+    });
+
     test("menghapus pesanan bila halaman bayar gagal dibuat", async (t) => {
       const log = fakeDatabase(t, kind);
       fakeIpaymu(t, () => ({ status: 500, payload: { Status: 500, Message: "detail internal" } }));

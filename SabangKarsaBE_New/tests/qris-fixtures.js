@@ -23,6 +23,24 @@ function payload({ initiation = "11", currency = "360", merchant = "PLACEHOLDER"
   return `${body}6304${crc16(`${body}6304`)}`;
 }
 
+// Susunannya sama dengan QRIS statis merchant GoPay sungguhan, datanya karangan.
+function gopayLike() {
+  const body = [
+    field("00", "01"),
+    field("01", "11"),
+    field("26", field("00", "COM.GO-JEK.WWW") + field("01", "936009140000000000") + field("02", "G000000000") + field("03", "UMI")),
+    field("51", field("00", "ID.CO.QRIS.WWW") + field("02", "ID0000000000000") + field("03", "UMI")),
+    field("52", "4814"),
+    field("53", "360"),
+    field("58", "ID"),
+    field("59", "NAMA CONTOH PANJANG, Puls"),
+    field("60", "BANDA ACEH"),
+    field("61", "23000"),
+    field("62", field("07", "A01")),
+  ].join("");
+  return `${body}6304${crc16(`${body}6304`)}`;
+}
+
 const qrPng = (text, width = 400) => QRCode.toBuffer(text, { width, margin: 4 });
 
 // Seperti poster QRIS asli: kode di tengah lembar besar dengan kepala berwarna.
@@ -37,4 +55,4 @@ async function posterPng(text) {
   return PNG.sync.write(page);
 }
 
-module.exports = { field, payload, qrPng, posterPng };
+module.exports = { field, payload, gopayLike, qrPng, posterPng };

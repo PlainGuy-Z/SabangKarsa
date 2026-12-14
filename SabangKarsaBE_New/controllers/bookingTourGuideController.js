@@ -2,7 +2,7 @@ const Booking = require("../models/BookingTourGuide");
 const TourGuide = require("../models/TourGuide");
 const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
-const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
+const { startPayment, overQrisLimit, QRIS_OVER_LIMIT, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
 const { activeMethod } = require("../utils/payment-method");
 const { sendError } = require("../utils/errors");
@@ -32,6 +32,10 @@ exports.createBooking = async (req, res) => {
     const totalHarga = Math.round(item.harga * range.days);
     if (!(totalHarga > 0)) {
       return res.status(400).json({ error: "Harga Tour Guide belum tersedia" });
+    }
+
+    if (overQrisLimit(metode, totalHarga)) {
+      return res.status(400).json({ error: QRIS_OVER_LIMIT });
     }
 
     // Step 2-3: cek tanggal lalu simpan, terkunci agar tidak bisa disalip

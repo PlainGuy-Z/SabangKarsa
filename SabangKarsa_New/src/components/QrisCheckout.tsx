@@ -119,7 +119,7 @@ export function QrisCheckout({ jenis, id, inline = false }: { jenis: OrderKind; 
           <img src={data.qr} alt={t("qr-alt", { amount: rupiah(data.total) })} className="mx-auto my-4 w-full max-w-72 rounded-lg bg-white p-2" />
           <p className="mb-4 text-sm text-foreground">{t("qr-amount-filled", { amount: rupiah(data.total) })}</p>
           <Button asChild variant="outline">
-            <a href={data.qr} download={`qris-${data.id}.png`}>
+            <a href={data.qr} download={`qris-Rp${data.total}-${data.id}.png`}>
               <Download className="h-4 w-4" /> {t("qr-save")}
             </a>
           </Button>
