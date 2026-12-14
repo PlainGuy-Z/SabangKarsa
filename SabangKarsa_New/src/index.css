@@ -283,20 +283,30 @@ button, a, select, option, input[type="button"], input[type="submit"], input[typ
 
 /* Admin Panel Styles */
 :root {
-  --admin-bg: oklch(1 0 0);
-  --admin-card: oklch(0.98 0.002 150);
-  --admin-border: oklch(0.92 0.002 150);
-  --admin-text: oklch(0.15 0.02 150);
-  --admin-text-muted: oklch(0.45 0.02 150);
+  --admin-bg: oklch(0.972 0.005 205);
+  --admin-card: oklch(1 0 0);
+  --admin-border: oklch(0.912 0.009 205);
+  --admin-text: oklch(0.22 0.025 215);
+  --admin-text-muted: oklch(0.47 0.022 215);
+  --admin-accent: oklch(0.4771 0.0777 205.67); /* teal SabangKarsa */
+  --admin-accent-text: oklch(0.42 0.072 205.67);
+  --admin-accent-soft: oklch(0.945 0.024 200);
 }
 
 :root[class~="dark"] {
-  --admin-bg: oklch(0.08 0.01 150);
-  --admin-card: oklch(0.17 0.012 170);
-  --admin-border: oklch(0.34 0.02 170);
-  --admin-text: oklch(0.95 0.01 150);
-  --admin-text-muted: oklch(0.77 0.01 150);
+  --admin-bg: oklch(0.15 0.012 215);
+  --admin-card: oklch(0.2 0.014 215);
+  --admin-border: oklch(0.31 0.018 215);
+  --admin-text: oklch(0.95 0.008 205);
+  --admin-text-muted: oklch(0.76 0.016 205);
+  --admin-accent-text: oklch(0.83 0.072 200);
+  --admin-accent-soft: oklch(0.3 0.04 205);
 }
+
+.bg-admin-accent { background-color: var(--admin-accent); }
+.bg-admin-accent-soft { background-color: var(--admin-accent-soft); }
+.text-admin-accent { color: var(--admin-accent-text); }
+.ring-admin:focus-visible { outline: 2px solid var(--admin-accent-text); outline-offset: 2px; }
 
 .bg-admin {
   background-color: var(--admin-bg);
@@ -1243,4 +1253,14 @@ body {
 
 :root:not(.dark) .form-icon {
   color: oklch(0.42 0.07 205);
+}
+
+/* Di ponsel, baris tabel admin menumpuk seperti kartu; tidak perlu digeser ke samping. */
+@media (max-width: 639px) {
+  .admin-stack thead { display: none; }
+  .admin-stack, .admin-stack tbody, .admin-stack tr { display: block; width: 100%; }
+  .admin-stack tr { padding: 0.75rem 0; }
+  .admin-stack td { display: block; min-width: 0; max-width: none; padding: 0.25rem 1.25rem; white-space: normal; overflow-wrap: anywhere; }
+  .admin-stack td.hidden { display: none; } /* nomor urut dan alamat tetap ringkas */
+  .admin-stack td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--admin-text-muted); }
 }

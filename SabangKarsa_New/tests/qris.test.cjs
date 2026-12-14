@@ -154,3 +154,12 @@ test('every QRIS text exists in both languages', () => {
   assert.ok(keys.size > 40, String(keys.size));
   for (const key of keys) assert.equal(texts.split(`${key}:`).length - 1, 2, key);
 });
+
+test('the payment method has its own menu, and the two payment lists are named for what they hold', () => {
+  assert.match(read('src/components/admin/AdminSidebar.tsx'), /tab=metode/);
+  assert.match(read('src/pages/verification/AdminDashboard.tsx'), /tab === 'metode' && <QrisSettings \/>/);
+  assert.doesNotMatch(read('src/components/admin/PaymentsPanel.tsx'), /QrisSettings|pengaturan/);
+  const texts = read('src/i18n/i18n.ts');
+  for (const name of ['Metode Pembayaran', 'Bukti Bayar QRIS', 'Pembayaran Bermasalah']) assert.ok(texts.includes(name), name);
+  for (const key of ['ad-menu-method', 'ad-method-sub']) assert.equal(texts.split(`"${key}":`).length - 1, 2, key);
+});

@@ -1,7 +1,6 @@
-import { motion } from 'framer-motion';
-import { Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useTranslation } from "react-i18next";
+import { DetailButton } from '@/components/admin/Modal';
+import { Note, Panel, tableHead, tableRow } from '@/components/admin/ui';
 import "../../i18n/i18n"
 
 interface Column {
@@ -22,116 +21,66 @@ interface DataTableProps {
   toolbar?: React.ReactNode;
   footer?: React.ReactNode;
   startIndex?: number;
+  count?: number;
+  error?: string | null;
+  // Disebut pembaca layar pada tombol mata tiap baris.
+  rowLabel?: (row: any) => string;
 }
 
-export function DataTable({ 
-  title, 
-  subtitle, 
-  columns, 
-  data, 
-  loading = false, 
+export function DataTable({
+  title,
+  subtitle,
+  columns,
+  data,
+  loading = false,
   onRowClick,
   emptyMessage = localStorage.getItem("language") === "ID" ? "Tidak ada data ditemukan" : "No data found",
   toolbar,
   footer,
-  startIndex = 0
+  startIndex = 0,
+  count,
+  error,
+  rowLabel = (row) => row.name
 }: DataTableProps) {
   const { t } = useTranslation();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-admin-card rounded-lg border border-admin overflow-hidden"
-    >
-      <div className="px-6 py-4 border-b border-admin space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold text-admin">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-sm text-admin-muted">
-              {subtitle}
-            </p>
-          )}
-        </div>
-        {toolbar}
-      </div>
-
+    <Panel title={title} count={count} subtitle={subtitle} toolbar={toolbar} footer={footer}>
+      {error && <p role="alert" className="px-5 py-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
       {loading ? (
-        <div className="p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-muted-foreground dark:text-muted-foreground mt-4">{t("admin-dt-loading")}</p>
-        </div>
+        <Note>{t("admin-dt-loading")}</Note>
       ) : data.length === 0 ? (
-        <div className="p-8 text-center">
-          <p className="text-admin-muted">{emptyMessage}</p>
-        </div>
+        <Note>{emptyMessage}</Note>
       ) : (
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-muted/30 dark:bg-muted/30">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
-                {t("admin-dt-number")}
-              </th>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider ${column.className || ''}`}
-                >
-                  {column.label}
-                </th>
-              ))}
-              <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
-                {t("admin-dt-act")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border dark:divide-border">
-            {data.map((row, index) => (
-              <motion.tr
-                key={row._id || index}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: Math.min(index, 10) * 0.03 }}
-                className="hover:bg-muted/20 dark:hover:bg-muted/20 transition-colors cursor-pointer"
-                onClick={() => onRowClick?.(row)}
-              >
-                <td className="px-4 py-4 whitespace-nowrap text-sm text-foreground dark:text-foreground">
-                  {startIndex + index + 1}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="admin-stack w-full text-sm">
+            <thead className="border-b border-admin">
+              <tr>
+                <th className={`${tableHead} hidden w-12 sm:table-cell`}>{t("admin-dt-number")}</th>
                 {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`px-4 py-4 whitespace-nowrap text-sm text-foreground dark:text-foreground ${column.className || ''}`}
-                  >
-                    {column.render ? column.render(row[column.key], row) : row[column.key]}
-                  </td>
+                  <th key={column.key} className={`${tableHead} ${column.className || ''}`}>{column.label}</th>
                 ))}
-                <td className="px-4 py-4 whitespace-nowrap text-sm">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRowClick?.(row);
-                      }}
-                      className="p-1 h-8 w-8"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                <th className={tableHead}>{t("admin-dt-act")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {data.map((row, index) => (
+                <tr key={row._id || index} className={`${tableRow} cursor-pointer`} onClick={() => onRowClick?.(row)}>
+                  <td className="hidden whitespace-nowrap px-4 py-3 align-middle tabular-nums text-admin-muted sm:table-cell">{startIndex + index + 1}</td>
+                  {columns.map((column) => (
+                    <td key={column.key} data-label={column.label} className={`whitespace-nowrap px-4 py-3 align-middle ${column.className || ''}`}>
+                      {column.render ? column.render(row[column.key], row) : row[column.key]}
+                    </td>
+                  ))}
+                  <td className="whitespace-nowrap px-4 py-3 align-middle">
+                    <DetailButton label={rowLabel(row)} onClick={() => onRowClick?.(row)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-
-      {footer && <div className="border-t border-admin px-4">{footer}</div>}
-    </motion.div>
+    </Panel>
   );
 }

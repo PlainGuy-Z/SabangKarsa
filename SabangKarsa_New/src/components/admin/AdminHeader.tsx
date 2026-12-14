@@ -21,15 +21,15 @@ export function AdminHeader({
     <motion.div
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-admin-card border-b border-admin px-6 py-4"
+      className="bg-admin-card border-b border-admin px-4 py-3 sm:px-6 sm:py-4"
     >
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-admin">
+          <h1 className="text-lg font-bold text-admin sm:text-2xl">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-admin-muted mt-1">
+            <p className="mt-1 hidden text-admin-muted sm:block">
               {subtitle}
             </p>
           )}
@@ -40,7 +40,7 @@ export function AdminHeader({
           {showAddButton && (
             <Button
               onClick={onAddClick}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+              className="bg-admin-accent text-white hover:opacity-90 gap-2"
             >
               <Plus className="w-4 h-4" />
               {addButtonText}
@@ -49,7 +49,7 @@ export function AdminHeader({
 
           {/* Admin Profile */}
           <div className="flex items-center gap-3 pl-4 border-l border-admin">
-            <div className="text-right">
+            <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-admin">
                 Admin
               </p>
@@ -57,7 +57,7 @@ export function AdminHeader({
                 Administrator
               </p>
             </div>
-            <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center">
+            <div className="w-10 h-10 bg-admin-accent rounded-full flex items-center justify-center">
               <span className="text-white font-semibold text-sm">A</span>
             </div>
           </div>

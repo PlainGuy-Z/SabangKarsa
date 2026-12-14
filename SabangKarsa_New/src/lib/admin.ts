@@ -45,6 +45,12 @@ export const VERIFICATION_LABELS = {
   rejected: "ad-verif-status-3",
 } as const;
 
+export const VERIFICATION_TONES: Record<VerificationStatus, "warning" | "accent" | "danger"> = {
+  pending: "warning",
+  approved: "accent",
+  rejected: "danger",
+};
+
 export const VERIFICATION_COLORS: Record<VerificationStatus, string> = {
   pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
   approved: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",

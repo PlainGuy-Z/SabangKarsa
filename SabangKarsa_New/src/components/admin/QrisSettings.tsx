@@ -6,7 +6,7 @@ import { fetchSettings, sendQrisImage, setActive, shrinkImage } from "@/lib/qris
 import "../../i18n/i18n";
 
 const KEY = ["admin", "qris-settings"];
-const primary = "bg-emerald-500 text-white hover:bg-emerald-500";
+const primary = "bg-admin-accent text-white hover:opacity-90";
 
 // Which method new orders use, and the merchant QRIS behind the backup one.
 export function QrisSettings() {
@@ -53,7 +53,7 @@ export function QrisSettings() {
   };
 
   return (
-    <section className="space-y-6 rounded-lg border border-admin bg-admin-card p-6">
+    <section className="max-w-3xl space-y-6 rounded-xl border border-admin bg-admin-card p-6 shadow-sm">
       <div>
         <h2 className="text-lg font-semibold text-admin">{t("qr-ad-mode")}</h2>
         <p className="text-sm text-admin-muted">{t("qr-ad-mode-sub")}</p>
@@ -65,7 +65,7 @@ export function QrisSettings() {
             aria-label={t("qr-ad-switch")}
             disabled={toggle.isPending || (!data.aktif && !data.tersedia)}
             onClick={flip}
-            className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${data.aktif ? "bg-emerald-500" : "bg-gray-500"}`}
+            className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${data.aktif ? "bg-admin-accent" : "bg-gray-500"}`}
           >
             <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${data.aktif ? "translate-x-5" : ""}`} />
           </button>

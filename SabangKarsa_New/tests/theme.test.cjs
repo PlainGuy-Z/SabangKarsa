@@ -23,3 +23,23 @@ test('the loaded stylesheet exposes every theme colour to Tailwind', () => {
 test('dark: classes follow the theme toggle, not the operating system', () => {
   assert.match(read('src/index.css'), /@custom-variant dark \(&:is\(\.dark \*\)\);/);
 });
+
+test('admin screens keep to one palette: teal, amber for waiting, red for problems', () => {
+  const dir = 'src/components/admin';
+  const files = fs.readdirSync(path.join(root, dir)).map(name => `${dir}/${name}`).concat('src/pages/verification/AdminDashboard.tsx');
+  for (const file of files) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /(bg|text|border)-(emerald|green|teal|blue|purple|yellow|orange)-\d/, file);
+  }
+});
+
+test('admin lists stay short: contact details live in one shared detail modal', () => {
+  const read = name => fs.readFileSync(path.join(root, `src/components/admin/${name}.tsx`), 'utf8');
+  for (const name of ['QrisQueue', 'FlaggedPayments', 'UsersPanel', 'VerificationPanel']) {
+    const file = read(name);
+    assert.match(file, /<DataTable/, `${name} uses the shared table`);
+    const columns = file.slice(file.indexOf('columns={['), file.indexOf(']}', file.indexOf('columns={[')));
+    assert.doesNotMatch(columns, /email|no_hp|phone|telepon|alamat/, name);
+  }
+  assert.match(read('DataTable'), /<DetailButton/);
+  for (const name of ['QrisQueue', 'FlaggedPayments', 'UserDetailModal']) assert.match(read(name), /<Modal/, name);
+});
