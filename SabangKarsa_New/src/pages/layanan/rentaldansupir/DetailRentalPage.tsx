@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
+import { rupiah } from "@/lib/format";
 import "./DetailRentalPage.css";
 
 interface Rental {
@@ -110,7 +111,7 @@ export default function DetailRentalPage() {
                 <div className="rdp-sidebar-price">
                   <span className="rdp-sidebar-price-label">{t("dr-price")}</span>
                   <div className="rdp-sidebar-price-amount">
-                    Rp {rental.harga.toLocaleString()} <span className="text-sm font-normal text-muted-foreground dark:text-gray-400">/ {t("dr-day")}</span>
+                    {rupiah(rental.harga)} <span className="text-sm font-normal text-muted-foreground dark:text-gray-400">/ {t("dr-day")}</span>
                   </div>
                 </div>
 

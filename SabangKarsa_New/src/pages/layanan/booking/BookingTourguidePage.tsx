@@ -15,6 +15,7 @@ import { fetchListing } from "@/lib/listing";
 import { useBooking } from "@/hooks/useBooking";
 import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
 import { useQrisCheckout } from "@/hooks/useQrisCheckout";
+import { rupiah } from "@/lib/format";
 
 interface TourGuide {
   _id: string;
@@ -158,7 +159,7 @@ export default function BookingTourguidePage() {
                 </div>
                 <div className={`${theme === "light" ? "bg-emerald-500" : "bg-emerald-900/30"} border border-emerald-200 dark:border-emerald-700 p-3 rounded-lg`}>
                   <span className="text-2xl font-bold text-emerald-800 dark:text-emerald-400">
-                    Rp {tourGuide.harga.toLocaleString()}
+                    {rupiah(tourGuide.harga)}
                   </span>
                   <span className="text-sm text-emerald-100 ml-2">{t("btg-per-day")}</span>
                 </div>
@@ -228,7 +229,7 @@ export default function BookingTourguidePage() {
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{t("btg-price-per-day")}</span>
-                  <span className="text-foreground">Rp {tourGuide.harga.toLocaleString()}</span>
+                  <span className="text-foreground">{rupiah(tourGuide.harga)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{t("btg-day-total")}</span>
@@ -240,7 +241,7 @@ export default function BookingTourguidePage() {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-semibold text-foreground">{t("btg-price-sum")}</span>
                   <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                    Rp {totalHarga.toLocaleString()}
+                    {rupiah(totalHarga)}
                   </span>
                 </div>
               </div>

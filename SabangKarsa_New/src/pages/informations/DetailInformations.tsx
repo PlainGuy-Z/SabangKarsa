@@ -65,7 +65,7 @@ export function DetailInformations() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-EN", {
+    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-GB", {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -187,7 +187,7 @@ export function DetailInformations() {
               </div>
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4" />
-                <span>{information.views.toLocaleString(language?.toLowerCase() || "id")} {t("di-viewer")}</span>
+                <span>{information.views.toLocaleString("id-ID")} {t("di-viewer")}</span>
               </div>
             </motion.div>
           </motion.div>
@@ -298,7 +298,7 @@ export function DetailInformations() {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">{t("di-viewer-info")}</span>
                       <span className="font-medium text-right">
-                        {information.views.toLocaleString()}
+                        {information.views.toLocaleString("id-ID")}
                       </span>
                     </div>
                     <div className="flex justify-between">

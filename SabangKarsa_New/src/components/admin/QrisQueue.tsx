@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/Pagination";
 import { useClampPage, useListParams } from "@/hooks/useListParams";
-import { decide, fetchWaiting, proofUrl, rupiah, type Decision, type QrisWaiting } from "@/lib/qris";
+import { decide, fetchWaiting, proofUrl, type Decision, type QrisWaiting } from "@/lib/qris";
+import { formatDay, formatMoment, rupiah } from "@/lib/format";
 import "../../i18n/i18n";
 
 type Draft = { key: string; aksi: Exclude<Decision, "setujui"> } | null;
 
 const keyOf = (row: QrisWaiting) => `${row.jenis}-${row.id}`;
-const day = (value: string) => value.slice(0, 10);
 
 // Proofs waiting for an admin, nearest service date first.
 export function QrisQueue() {
@@ -102,7 +102,7 @@ export function QrisQueue() {
                     <div className="font-medium">{row.item}</div>
                     <div className="text-muted-foreground">{kinds[row.jenis]}</div>
                     <div className="whitespace-nowrap text-muted-foreground">
-                      {day(row.dari)} / {day(row.sampai)}
+                      {formatDay(row.dari, i18n.language)} - {formatDay(row.sampai, i18n.language)}
                     </div>
                     <div className="text-xs text-muted-foreground">ID {row.id}</div>
                     {row.bentrok && <p className="mt-1 max-w-48 font-medium text-red-700 dark:text-red-400">{t("qr-ad-clash")}</p>}
@@ -116,7 +116,7 @@ export function QrisQueue() {
                     <div className="whitespace-nowrap text-base font-semibold">{rupiah(row.total)}</div>
                     <div>{t("qr-ad-from", { name: row.nama_pengirim })}</div>
                     <div className="text-muted-foreground">
-                      {new Date(row.diunggah_at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}
+                      {formatMoment(row.diunggah_at, i18n.language)}
                     </div>
                     <a href={proofUrl(row)} target="_blank" rel="noreferrer" className="font-medium text-emerald-700 underline dark:text-emerald-400">
                       {t("qr-ad-proof")}

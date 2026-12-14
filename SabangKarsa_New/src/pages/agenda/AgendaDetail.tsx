@@ -68,7 +68,7 @@ export function AgendaDetail() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-EN", {
+    return date.toLocaleDateString(language?.toLowerCase() === "id" ? "id-ID" : "en-GB", {
       year: "numeric",
       month: "long",
       day: "numeric",

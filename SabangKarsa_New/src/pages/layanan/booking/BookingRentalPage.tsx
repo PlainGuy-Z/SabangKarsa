@@ -15,6 +15,7 @@ import { fetchListing } from "@/lib/listing";
 import { useBooking } from "@/hooks/useBooking";
 import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
 import { useQrisCheckout } from "@/hooks/useQrisCheckout";
+import { rupiah } from "@/lib/format";
 
 export default function BookingRentalPage() {
   const navigate = useNavigate();
@@ -117,7 +118,7 @@ export default function BookingRentalPage() {
                     <p className="text-muted-foreground text-sm mb-4">{rental.deskripsi}</p>
                     <div className={`${theme === "light" ? "bg-emerald-500" : "bg-emerald-900/30"} border border-emerald-200 dark:border-emerald-700 p-3 rounded-lg`}>
                       <span className="text-2xl font-bold text-emerald-800 dark:text-emerald-400">
-                        Rp {rental.harga?.toLocaleString()}
+                        {rupiah(rental.harga)}
                       </span>
                       <span className="text-sm text-emerald-100 ml-2">{t("br-per-day")}</span>
                     </div>
@@ -176,7 +177,7 @@ export default function BookingRentalPage() {
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{t("br-price-per-day")}</span>
-                      <span className="text-foreground">Rp {rental.harga?.toLocaleString()}</span>
+                      <span className="text-foreground">{rupiah(rental.harga)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{t("br-day-total")}</span>
@@ -188,7 +189,7 @@ export default function BookingRentalPage() {
                     <div className="flex justify-between items-center">
                       <span className="text-lg font-semibold text-foreground">{t("br-price-sum")}</span>
                       <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                        Rp {totalHarga.toLocaleString()}
+                        {rupiah(totalHarga)}
                       </span>
                     </div>
                   </div>

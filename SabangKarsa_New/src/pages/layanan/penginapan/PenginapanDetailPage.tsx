@@ -13,6 +13,7 @@ import { readResponse } from "@/lib/http";
 import { API_URL } from "@/lib/api";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
+import { rupiah } from "@/lib/format";
 import "./PenginapanDetailPage.css";
 
 export default function PenginapanDetailPage() {
@@ -209,7 +210,7 @@ export default function PenginapanDetailPage() {
                 <div className="pdp-sidebar-price">
                   <span className="pdp-sidebar-price-label">{t("pd-price")}</span>
                   <div className="pdp-sidebar-price-amount">
-                    Rp {penginapan.hargaPerMalam.toLocaleString()}
+                    {rupiah(penginapan.hargaPerMalam)}
                   </div>
                 </div>
 

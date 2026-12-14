@@ -46,8 +46,6 @@ export interface QrisWaiting {
 
 export type Decision = "setujui" | "tolak" | "batalkan";
 
-export const rupiah = (value: number) => `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
-
 const send = async <T>(path: string, method: string, body: FormData | object): Promise<T> => {
   const form = body instanceof FormData;
   const response = await fetch(`${API_URL}/${path}`, {

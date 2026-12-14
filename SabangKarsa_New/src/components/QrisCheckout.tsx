@@ -6,7 +6,8 @@ import { Check, CheckCircle2, Clock, Download, MessageCircle, XCircle } from "lu
 import { Button } from "@/components/ui/button";
 import { BUSINESS } from "@/data/business";
 import { HttpError } from "@/lib/http";
-import { fetchPayment, rupiah, sendProof, shrinkImage, type OrderKind, type QrisPayment } from "@/lib/qris";
+import { fetchPayment, sendProof, shrinkImage, type OrderKind, type QrisPayment } from "@/lib/qris";
+import { formatDay, formatMoment, rupiah } from "@/lib/format";
 import "../i18n/i18n";
 
 const box = "rounded-lg border border-border bg-card p-4 sm:p-6";
@@ -91,8 +92,8 @@ export function QrisCheckout({ jenis, id, inline = false }: { jenis: OrderKind; 
   // After a rejection the money has usually been sent already, so start at the proof.
   const view = chosen ?? (state === "ditolak" ? "proof" : "qr");
   const step = stepOf(data, view);
-  const moment = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" });
-  const day = (value: string) => new Date(value).toLocaleDateString(i18n.language, { dateStyle: "medium" });
+  const moment = (value: string) => formatMoment(value, i18n.language);
+  const day = (value: string) => formatDay(value, i18n.language);
   const chat = `${BUSINESS.whatsappUrl}?text=${encodeURIComponent(t("qr-chat-text", { order: `${jenis} ${id}` }))}`;
 
   return (
