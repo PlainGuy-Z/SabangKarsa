@@ -12,13 +12,16 @@ import "../../../i18n/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
-import { API_URL } from "@/lib/api";
+import { useBooking } from "@/hooks/useBooking";
+import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
+import { useQrisCheckout } from "@/hooks/useQrisCheckout";
 
 export default function BookingPenginapanPage() {
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const checkout = useQrisCheckout();
   
   useEffect(() => {
     if (userData.role !== "buyer") {
@@ -39,8 +42,7 @@ export default function BookingPenginapanPage() {
   const [checkOut, setCheckOut] = useState('');
   const [jumlahKamar, setJumlahKamar] = useState(1);
   const [totalHarga, setTotalHarga] = useState(0);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const booking = useBooking("penginapan", { onQris: checkout.open, refused: t("bp-err-msg-4"), noPage: t("bp-err-msg-5") });
 
   // Hitung total harga
   useEffect(() => {
@@ -52,42 +54,8 @@ export default function BookingPenginapanPage() {
     }
   }, [penginapan, checkIn, checkOut, jumlahKamar]);
 
-  const handleBooking = async () => {
-    try {
-      setError('');
-      setLoading(true);
-
-      const res = await fetch(`${API_URL}/booking/penginapan`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          penginapan: id,
-          check_in_date: checkIn,
-          check_out_date: checkOut,
-          jumlah_kamar: jumlahKamar,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || t("bp-err-msg-4"));
-      }
-
-      if (data.payment_url) {
-        // Redirect ke Xendit payment page
-        window.location.href = data.payment_url;
-      } else {
-        alert(data.message || t("bp-err-msg-5"));
-      }
-    } catch (e: any) {
-      setError(e.message || t("bp-err-msg-6"));
-    } finally {
-      setLoading(false);
-    }
+  const handleBooking = () => {
+    booking.submit({ penginapan: id, check_in_date: checkIn, check_out_date: checkOut, jumlah_kamar: jumlahKamar });
   };
 
   return (
@@ -109,7 +77,11 @@ export default function BookingPenginapanPage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
+        {checkout.orderId ? (
+          <QrisCheckout jenis="penginapan" id={checkout.orderId} />
+        ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+          {checkout.qrisActive && <CheckoutSteps current={0} />}
           {penginapan ? (
             <>
               {/* Penginapan Info */}
@@ -248,17 +220,17 @@ export default function BookingPenginapanPage() {
               <div className="flex justify-end">
                 <Button 
                   onClick={handleBooking} 
-                  disabled={loading || !checkIn || !checkOut || totalHarga === 0}
+                  disabled={booking.busy || !checkIn || !checkOut || totalHarga === 0}
                   className="bg-emerald-500 hover:bg-emerald-500 text-white px-8 py-3"
                 >
-                  {loading ? t("bp-btn-1") : t("bp-btn-2")}
+                  {booking.busy ? t("bp-btn-1") : t("bp-btn-2")}
                 </Button>
               </div>
 
               {/* Error Message */}
-              {(error || loadFailed) && (
+              {(booking.error || loadFailed) && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <p className="text-red-600 dark:text-red-400 text-sm">{error || t("bp-err-msg-1")}</p>
+                  <p className="text-red-600 dark:text-red-400 text-sm">{booking.error || t("bp-err-msg-1")}</p>
                 </div>
               )}
             </>
@@ -269,6 +241,7 @@ export default function BookingPenginapanPage() {
             </div>
           )}
         </motion.div>
+        )}
       </div>
 
       <Footer />

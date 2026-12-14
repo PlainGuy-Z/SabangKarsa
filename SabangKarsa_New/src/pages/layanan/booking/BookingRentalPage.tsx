@@ -12,13 +12,16 @@ import "../../../i18n/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
-import { API_URL } from "@/lib/api";
+import { useBooking } from "@/hooks/useBooking";
+import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
+import { useQrisCheckout } from "@/hooks/useQrisCheckout";
 
 export default function BookingRentalPage() {
   const navigate = useNavigate();
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const checkout = useQrisCheckout();
   
   useEffect(() => {
     if (userData.role !== "buyer") {
@@ -38,8 +41,7 @@ export default function BookingRentalPage() {
   const [tanggalMulai, setTanggalMulai] = useState('');
   const [tanggalSelesai, setTanggalSelesai] = useState('');
   const [totalHarga, setTotalHarga] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const booking = useBooking("rental", { onQris: checkout.open, refused: t("br-err-msg-4"), noPage: t("br-err-msg-5") });
 
   // Hitung total harga
   useEffect(() => {
@@ -56,40 +58,10 @@ export default function BookingRentalPage() {
     }
   }, [rental, tanggalMulai, tanggalSelesai]);
 
-  const handleBooking = async () => {
-    try {
-      setError('');
-      setLoading(true);
-      if (!userData.id) throw new Error(t("br-err-msg-3"));
-
-      const res = await fetch(`${API_URL}/booking/rental`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          rental: id,
-          tanggalMulai,
-          tanggalSelesai,
-          totalHarga, // opsional, BE sebaiknya hitung ulang
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t("br-err-msg-4"));
-
-      if (data.payment?.redirect_url) {
-        // redirect ke Midtrans
-        window.location.href = data.payment.redirect_url;
-      } else {
-        alert(t("br-err-msg-5"));
-      }
-    } catch (e: any) {
-      setError(e.message || t("br-err-msg-6"));
-    } finally {
-      setLoading(false);
-    }
+  const handleBooking = () => {
+    if (!userData.id) return navigate("/login");
+    // Harga kiriman ini diabaikan; server menghitungnya sendiri.
+    booking.submit({ rental: id, tanggalMulai, tanggalSelesai, totalHarga });
   };
 
   return (
@@ -111,7 +83,11 @@ export default function BookingRentalPage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
+        {checkout.orderId ? (
+          <QrisCheckout jenis="rental" id={checkout.orderId} />
+        ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+          {checkout.qrisActive && <CheckoutSteps current={0} />}
           {rental ? (
             <>
               {/* Rental Info */}
@@ -223,17 +199,17 @@ export default function BookingRentalPage() {
               <div className="flex justify-end">
                 <Button 
                   onClick={handleBooking} 
-                  disabled={loading || !tanggalMulai || !tanggalSelesai || totalHarga === 0}
+                  disabled={booking.busy || !tanggalMulai || !tanggalSelesai || totalHarga === 0}
                   className="bg-emerald-500 hover:bg-emerald-500 text-white px-8 py-3"
                 >
-                  {loading ? t("br-btn-1") : t("br-btn-2")}
+                  {booking.busy ? t("br-btn-1") : t("br-btn-2")}
                 </Button>
               </div>
 
               {/* Error Message */}
-              {(error || loadFailed) && (
+              {(booking.error || loadFailed) && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <p className="text-red-600 dark:text-red-400 text-sm">{error || t("br-err-msg-1")}</p>
+                  <p className="text-red-600 dark:text-red-400 text-sm">{booking.error || t("br-err-msg-1")}</p>
                 </div>
               )}
             </>
@@ -244,6 +220,7 @@ export default function BookingRentalPage() {
             </div>
           )}
         </motion.div>
+        )}
       </div>
 
       <Footer />

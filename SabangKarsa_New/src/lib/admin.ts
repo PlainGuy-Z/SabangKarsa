@@ -30,6 +30,7 @@ export interface AdminSummary {
   admins: number;
   pendingVerifications: number;
   flaggedPayments: number;
+  pendingQris?: number;
 }
 
 export const useAdminSummary = () =>

@@ -41,7 +41,7 @@ const COPY: Record<"id" | "en", LegalContent> = {
       {
         title: "Bagaimana cara membayar?",
         paragraphs: [
-          "Pembayaran dilakukan dalam Rupiah melalui mitra payment gateway. Pilih salah satu metode yang tersedia pada halaman pembayaran dan selesaikan sebelum batas waktunya.",
+          "Pembayaran dilakukan dalam Rupiah melalui mitra payment gateway atau QRIS, sesuai yang tampil di halaman pembayaran. Selesaikan sebelum batas waktunya. Untuk QRIS, unggah bukti bayar agar diverifikasi admin.",
         ],
       },
       {
@@ -101,7 +101,7 @@ const COPY: Record<"id" | "en", LegalContent> = {
       {
         title: "How do I pay?",
         paragraphs: [
-          "Payments are made in Rupiah through a payment gateway partner. Choose one of the methods on the payment page and finish before the deadline.",
+          "Payments are made in Rupiah through a payment gateway partner or QRIS, as shown on the payment page. Finish before the deadline. For QRIS, upload your payment proof so an admin can verify it.",
         ],
       },
       {

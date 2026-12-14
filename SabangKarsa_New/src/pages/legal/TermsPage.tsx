@@ -64,8 +64,8 @@ const COPY: Record<"id" | "en", LegalContent> = {
         items: [
           "Semua harga dinyatakan dalam Rupiah (IDR).",
           "Total yang harus dibayar ditampilkan sebelum pembayaran. Biaya tambahan, bila ada, ditampilkan pada saat yang sama.",
-          "Pembayaran diproses melalui mitra payment gateway dengan metode yang tersedia pada halaman pembayaran.",
-          "Pembayaran dianggap sah setelah dikonfirmasi oleh payment gateway dan status pesanan berubah menjadi lunas.",
+          "Pembayaran diproses melalui mitra payment gateway, atau melalui QRIS merchant kami dengan verifikasi manual, sesuai yang tersedia pada halaman pembayaran.",
+          "Pembayaran dianggap sah setelah dikonfirmasi oleh payment gateway, atau setelah bukti bayar QRIS diverifikasi admin, dan status pesanan berubah menjadi lunas.",
           "Pesanan yang tidak dibayar sampai batas waktu pembayaran dianggap batal.",
         ],
       },
@@ -169,8 +169,8 @@ const COPY: Record<"id" | "en", LegalContent> = {
         items: [
           "All prices are in Indonesian Rupiah (IDR).",
           "The total amount due is shown before payment. Any additional fee is shown at the same time.",
-          "Payments are processed by a payment gateway partner using the methods available on the payment page.",
-          "A payment is valid once the payment gateway confirms it and the order status changes to paid.",
+          "Payments are processed by a payment gateway partner, or through our merchant QRIS with manual verification, as offered on the payment page.",
+          "A payment is valid once the payment gateway confirms it, or once an admin verifies the QRIS payment proof, and the order status changes to paid.",
           "Orders not paid before the payment deadline are considered cancelled.",
         ],
       },

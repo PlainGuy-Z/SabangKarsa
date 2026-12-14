@@ -90,7 +90,8 @@ test('a rejected request surfaces the server message', async () => {
 });
 
 test('the admin area shows the review list and confirms before closing', () => {
-  assert.match(read('src/pages/verification/AdminDashboard.tsx'), /<FlaggedPayments \/>/);
+  assert.match(read('src/pages/verification/AdminDashboard.tsx'), /<PaymentsPanel \/>/);
+  assert.match(read('src/components/admin/PaymentsPanel.tsx'), /<FlaggedPayments \/>/);
   const view = read('src/components/admin/FlaggedPayments.tsx');
   assert.match(view, /window\.confirm\(/);
   for (const key of view.match(/"ad-flag-[a-z-]+"/g)) {

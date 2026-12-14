@@ -3,7 +3,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTheme } from "@/components/theme/theme-provider";
 import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, MapPin, User, CreditCard } from "lucide-react";
-import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toogle";
 import { Footer } from "@/components/layouts/footer";
@@ -13,7 +12,9 @@ import "../../../i18n/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
-import { API_URL } from "@/lib/api";
+import { useBooking } from "@/hooks/useBooking";
+import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
+import { useQrisCheckout } from "@/hooks/useQrisCheckout";
 
 interface TourGuide {
   _id: string;
@@ -28,6 +29,8 @@ export default function BookingTourguidePage() {
   const userData: UserData = JSON.parse(localStorage.getItem("user") || "{}");
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const checkout = useQrisCheckout();
+  const booking = useBooking("tour-guide", { onQris: checkout.open, refused: t("btg-err-msg-3"), noPage: t("btg-err-msg-3") });
   
   useEffect(() => {
     if (userData.role !== "buyer") {
@@ -46,7 +49,6 @@ export default function BookingTourguidePage() {
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
   const [lokasiJemput, setLokasiJemput] = useState("");
-  const [loading, setLoading] = useState(false);
   const [totalHarga, setTotalHarga] = useState<number | null>(null);
 
   // Hitung total harga setiap kali tanggal berubah
@@ -66,27 +68,15 @@ export default function BookingTourguidePage() {
     }
   }, [tanggalMulai, tanggalSelesai, tourGuide]);
 
-  const handleBooking = async () => {
+  const handleBooking = () => {
     if (!tanggalMulai || !tanggalSelesai || !lokasiJemput || !totalHarga || !id) {
       alert(t("btg-err-msg-2"));
       return;
     }
-
-    try {
-      setLoading(true);
-
-      const res = await axios.post(
-        `${API_URL}/booking/tour-guide`,
-        { tourGuide: id, tanggalMulai, tanggalSelesai, lokasiJemput, totalHarga },
-        { withCredentials: true }
-      );
-
-      window.location.href = res.data.payment.redirect_url;
-    } catch (err: any) {
-      alert(err.response?.data?.error || t("btg-err-msg-3"));
-    } finally {
-      setLoading(false);
-    }
+    booking.submit(
+      { tourGuide: id, tanggalMulai, tanggalSelesai, lokasiJemput, totalHarga },
+      { onError: (problem) => alert(problem.message) }
+    );
   };
 
   if (!tourGuide) {
@@ -135,7 +125,11 @@ export default function BookingTourguidePage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
+        {checkout.orderId ? (
+          <QrisCheckout jenis="tourGuide" id={checkout.orderId} />
+        ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+          {checkout.qrisActive && <CheckoutSteps current={0} />}
           {/* Tour Guide Info */}
           <div className="bg-card rounded-lg border border-border p-6 space-y-6">
             <div className="flex items-center gap-3 mb-4">
@@ -257,13 +251,14 @@ export default function BookingTourguidePage() {
           <div className="flex justify-end">
             <Button 
               onClick={handleBooking} 
-              disabled={loading || !tanggalMulai || !tanggalSelesai || !lokasiJemput || totalHarga === null || totalHarga <= 0}
+              disabled={booking.busy || !tanggalMulai || !tanggalSelesai || !lokasiJemput || totalHarga === null || totalHarga <= 0}
               className="bg-emerald-500 hover:bg-emerald-500 text-white px-8 py-3"
             >
-              {loading ? t("btg-btn-1") : t("btg-btn-2")}
+              {booking.busy ? t("btg-btn-1") : t("btg-btn-2")}
             </Button>
           </div>
         </motion.div>
+        )}
       </div>
 
       <Footer />

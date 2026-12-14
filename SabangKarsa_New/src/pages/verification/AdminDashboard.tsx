@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { StatsCard } from '@/components/admin/StatsCard';
-import { FlaggedPayments } from '@/components/admin/FlaggedPayments';
+import { PaymentsPanel } from '@/components/admin/PaymentsPanel';
 import { UsersPanel, type Notice } from '@/components/admin/UsersPanel';
 import { VerificationPanel } from '@/components/admin/VerificationPanel';
 import { useAdminSummary } from '@/lib/admin';
@@ -88,7 +88,7 @@ export default function AdminDashboard() {
             className="space-y-6"
           >
             {tab === 'verifikasi' && <VerificationPanel onNotice={setNotice} />}
-            {tab === 'pembayaran' && <FlaggedPayments />}
+            {tab === 'pembayaran' && <PaymentsPanel />}
             {tab !== 'verifikasi' && tab !== 'pembayaran' && (
               <>
                 {/* Stats Cards */}
