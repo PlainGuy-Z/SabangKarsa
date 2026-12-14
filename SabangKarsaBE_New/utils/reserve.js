@@ -4,11 +4,10 @@ const Lock = require("../models/Lock");
 const Booking = require("../models/Booking");
 const BookingRental = require("../models/BookingRental");
 const BookingTourGuide = require("../models/BookingTourGuide");
-const { holdSince } = require("./booking");
+const { pendingHoldClauses, abandonedClauses } = require("./booking");
 
 const MAX_PENDING = 3;
 const MAX_ABANDONED = 6; // per akun dalam 24 jam
-const ABANDONED_WINDOW_MS = 24 * 60 * 60 * 1000;
 const STALE_MS = 30 * 1000;
 const RETRIES = 30;
 
@@ -49,7 +48,7 @@ async function countBookings(filter) {
   return counts.reduce((sum, count) => sum + count, 0);
 }
 
-const stillHeld = () => ({ status_pembayaran: "pending", createdAt: { $gte: holdSince() } });
+const stillHeld = () => ({ status_pembayaran: "pending", $or: pendingHoldClauses() });
 
 async function assertAccountLimits(userId) {
   if ((await countBookings({ user: userId, ...stillHeld() })) >= MAX_PENDING) {
@@ -60,14 +59,7 @@ async function assertAccountLimits(userId) {
   }
 
   // Tanpa ini, tanggal bisa ditahan terus dengan memesan ulang setiap kali kedaluwarsa.
-  const abandoned = await countBookings({
-    user: userId,
-    createdAt: { $gte: new Date(Date.now() - ABANDONED_WINDOW_MS) },
-    $or: [
-      { status_pembayaran: { $in: ["failed", "cancelled"] } },
-      { status_pembayaran: "pending", createdAt: { $lt: holdSince() } },
-    ],
-  });
+  const abandoned = await countBookings({ user: userId, $or: abandonedClauses() });
   if (abandoned >= MAX_ABANDONED) {
     throw new ReserveError(429, "Terlalu banyak pesanan yang tidak dibayar dalam 24 jam terakhir. Silakan coba lagi besok.");
   }
@@ -95,7 +87,8 @@ async function assertIpLimit(tag) {
 const reserve = ({ userId, itemId, ip }, work) => {
   const tag = maxPendingPerIp() && ip ? ipTag(ip) : null;
   const guarded = () =>
-    withLock(`item:${itemId}`, async () => {
+    // Huruf besar-kecil diseragamkan agar id yang sama selalu memakai kunci yang sama.
+    withLock(`item:${String(itemId).toLowerCase()}`, async () => {
       await assertAccountLimits(userId);
       if (tag) await assertIpLimit(tag);
       return work(tag ? { ip_tag: tag } : {});
@@ -103,4 +96,4 @@ const reserve = ({ userId, itemId, ip }, work) => {
   return withLock(`user:${userId}`, () => (tag ? withLock(`ip:${tag}`, guarded) : guarded()));
 };
 
-module.exports = { reserve, ReserveError };
+module.exports = { reserve, ReserveError, withLock };

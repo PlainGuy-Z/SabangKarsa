@@ -4,6 +4,7 @@ const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
 const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
+const { activeMethod } = require("../utils/payment-method");
 const { sendError } = require("../utils/errors");
 const { parsePaging, orderFilter, paginate } = require("../utils/pagination");
 
@@ -23,7 +24,8 @@ exports.createBooking = async (req, res) => {
     if (!isObjectId(penginapan)) {
       return res.status(400).json({ error: "Penginapan tidak valid" });
     }
-    if (!ipaymu.isConfigured()) {
+    const metode = await activeMethod();
+    if (metode === "ipaymu" && !ipaymu.isConfigured()) {
       return res.status(503).json({ error: PAYMENT_UNAVAILABLE });
     }
 
@@ -61,6 +63,7 @@ exports.createBooking = async (req, res) => {
         jumlah_kamar,
         total_harga,
         status_pembayaran: "pending",
+        metode_bayar: metode,
       });
     });
 
@@ -155,6 +158,11 @@ exports.deleteBooking = async (req, res) => {
     // Bukti pesanan lunas dibutuhkan untuk layanan dan refund.
     if (booking.status_pembayaran === "paid" && req.user.role !== "admin") {
       return res.status(403).json({ error: "Pesanan lunas tidak bisa dihapus. Hubungi kami untuk pembatalan." });
+    }
+
+    // Buktinya sedang diperiksa; uang pembeli mungkin sudah masuk.
+    if (req.user.role !== "admin" && booking.metode_bayar === "qris" && booking.qris?.status === "menunggu") {
+      return res.status(409).json({ error: "Bukti bayar sedang diperiksa. Hubungi admin untuk membatalkan." });
     }
 
     // Pembeli hanya membatalkan: pembayaran yang telat masih harus bisa dilacak.

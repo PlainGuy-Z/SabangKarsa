@@ -5,6 +5,7 @@ const { DOCUMENT_FIELDS, temporaryDocumentUrl } = require("../utils/documents");
 const { sendError } = require("../utils/errors");
 const { parsePaging, searchPattern, paginate } = require("../utils/pagination");
 const { countFlagged } = require("./flaggedPaymentController");
+const { countWaiting } = require("./qrisAdminController");
 
 
 exports.updateRoleUserByAdmin = async (req, res) => {
@@ -122,14 +123,15 @@ exports.listVerifikasi = async (req, res) => {
 // Angka untuk kartu statistik dan menu, tanpa mengirim isi daftarnya.
 exports.getSummary = async (req, res) => {
   try {
-    const [users, sellers, admins, pendingVerifications, flaggedPayments] = await Promise.all([
+    const [users, sellers, admins, pendingVerifications, flaggedPayments, pendingQris] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: "seller" }),
       User.countDocuments({ role: "admin" }),
       VerifikasiSeller.countDocuments({ status: "pending" }),
       countFlagged(),
+      countWaiting(),
     ]);
-    res.status(200).json({ users, sellers, admins, pendingVerifications, flaggedPayments });
+    res.status(200).json({ users, sellers, admins, pendingVerifications, flaggedPayments, pendingQris });
   } catch (err) {
     sendError(res, err);
   }

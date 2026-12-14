@@ -41,12 +41,42 @@ function paymentExpiryHours() {
 
 const holdSince = (now = new Date()) => new Date(now.getTime() - paymentExpiryHours() * 60 * 60 * 1000);
 
+// QRIS diverifikasi manusia, jadi aturannya lain dari iPaymu. Pesanan tanpa kolom metode adalah iPaymu.
+const QRIS_UPLOAD_MS = DAY_MS;
+const BY_IPAYMU = { status_pembayaran: "pending", metode_bayar: { $ne: "qris" } };
+const BY_QRIS = { status_pembayaran: "pending", metode_bayar: "qris" };
+
+// Pesanan QRIS yang masih boleh menerima bukti: belum pernah unggah, atau baru ditolak.
+const uploadClauses = (now = new Date()) => [
+  { ...BY_QRIS, "qris.status": null, createdAt: { $gte: new Date(now.getTime() - QRIS_UPLOAD_MS) } },
+  { ...BY_QRIS, "qris.status": "ditolak", "qris.batas_unggah_ulang": { $gte: now } },
+];
+
+// Pesanan belum lunas yang masih menahan tanggalnya.
+const pendingHoldClauses = (now = new Date()) => [
+  { ...BY_IPAYMU, createdAt: { $gte: holdSince(now) } },
+  ...uploadClauses(now),
+  { ...BY_QRIS, "qris.status": "menunggu" },
+];
+
+// Pesanan yang dibiarkan tidak dibayar. Batas QRIS 24 jam, jadi jendela hitungnya digeser sehari.
+function abandonedClauses(now = new Date()) {
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+  return [
+    { status_pembayaran: { $in: ["failed", "cancelled"] }, createdAt: { $gte: dayAgo } },
+    { ...BY_IPAYMU, createdAt: { $gte: dayAgo, $lt: holdSince(now) } },
+    {
+      ...BY_QRIS,
+      "qris.status": null,
+      createdAt: { $gte: new Date(dayAgo.getTime() - QRIS_UPLOAD_MS), $lt: new Date(now.getTime() - QRIS_UPLOAD_MS) },
+    },
+    { ...BY_QRIS, "qris.status": "ditolak", "qris.batas_unggah_ulang": { $gte: dayAgo, $lt: now } },
+  ];
+}
+
 // Pesanan pending yang sudah lewat batas bayar tidak lagi menahan tanggal.
 const activeBookingFilter = (now = new Date()) => ({
-  $or: [
-    { status_pembayaran: "paid" },
-    { status_pembayaran: "pending", createdAt: { $gte: holdSince(now) } },
-  ],
+  $or: [{ status_pembayaran: "paid" }, ...pendingHoldClauses(now)],
 });
 
 module.exports = {
@@ -56,5 +86,9 @@ module.exports = {
   parsePositiveInteger,
   paymentExpiryHours,
   holdSince,
+  QRIS_UPLOAD_MS,
+  uploadClauses,
+  pendingHoldClauses,
+  abandonedClauses,
   activeBookingFilter,
 };

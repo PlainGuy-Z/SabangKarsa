@@ -5,9 +5,9 @@ const BookingTourGuide = require("../models/BookingTourGuide");
 const Penginapan = require("../models/Penginapan");
 
 const BOOKING_TYPES = {
-  PNG: { Model: Booking, totalKey: "total_harga", item: "penginapan", from: "check_in_date", to: "check_out_date" },
-  RNT: { Model: BookingRental, totalKey: "totalHarga", item: "rental", from: "tanggalMulai", to: "tanggalSelesai" },
-  TG: { Model: BookingTourGuide, totalKey: "totalHarga", item: "tourGuide", from: "tanggalMulai", to: "tanggalSelesai" },
+  PNG: { Model: Booking, kind: "penginapan", label: "nama", totalKey: "total_harga", item: "penginapan", from: "check_in_date", to: "check_out_date" },
+  RNT: { Model: BookingRental, kind: "rental", label: "name", totalKey: "totalHarga", item: "rental", from: "tanggalMulai", to: "tanggalSelesai" },
+  TG: { Model: BookingTourGuide, kind: "tourGuide", label: "name", totalKey: "totalHarga", item: "tourGuide", from: "tanggalMulai", to: "tanggalSelesai" },
 };
 
 // Kode status dari iPaymu.
@@ -75,4 +75,4 @@ async function applyStatus(found, transaction) {
   }
 }
 
-module.exports = { BOOKING_TYPES, PAID, sameSession, applyStatus };
+module.exports = { BOOKING_TYPES, PAID, sameSession, applyStatus, flag, isOverbooked };

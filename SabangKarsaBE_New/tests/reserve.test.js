@@ -108,6 +108,6 @@ test("pesanan yang sudah lewat batas bayar tidak dihitung dalam batas 3", async 
 
   await call("POST", "/", { token: tokenFor(), body: BODY });
 
-  const age = before - filters[0].createdAt.$gte.getTime();
+  const age = before - filters[0].$or[0].createdAt.$gte.getTime();
   assert.ok(age > 2 * 3600 * 1000 - 5000 && age <= 2 * 3600 * 1000, String(age));
 });
