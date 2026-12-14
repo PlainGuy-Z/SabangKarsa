@@ -1,64 +1,36 @@
-import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 
-interface StatsCardProps {
+export interface Stat {
   title: string;
-  value: string | number;
+  value: number;
   icon: LucideIcon;
-  color: 'blue' | 'emerald' | 'purple' | 'orange' | 'red';
+  onClick: () => void;
+  active?: boolean;
+  attention?: boolean; // ada yang menunggu dikerjakan
 }
 
-const colorClasses = {
-  blue: {
-    bg: 'badge-blue-bg',
-    icon: 'text-blue-600 dark:text-blue-400',
-    value: 'text-blue-600 dark:text-blue-400'
-  },
-  emerald: {
-    bg: 'badge-emerald-bg',
-    icon: 'text-emerald-700 dark:text-emerald-400',
-    value: 'text-emerald-700 dark:text-emerald-400'
-  },
-  purple: {
-    bg: 'badge-purple-bg',
-    icon: 'text-purple-600 dark:text-purple-400',
-    value: 'text-purple-600 dark:text-purple-400'
-  },
-  orange: {
-    bg: 'badge-orange-bg',
-    icon: 'text-orange-600 dark:text-orange-400',
-    value: 'text-orange-600 dark:text-orange-400'
-  },
-  red: {
-    bg: 'bg-red-100 dark:bg-red-900',
-    icon: 'text-red-600 dark:text-red-400',
-    value: 'text-red-600 dark:text-red-400'
-  }
-};
-
-export function StatsCard({ title, value, icon: Icon, color }: StatsCardProps) {
-  const colors = colorClasses[color];
-
+// Satu baris angka yang juga pintasan: diklik, langsung ke daftar yang dihitungnya.
+export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ scale: 1.02 }}
-      className="bg-admin-card rounded-lg border border-admin p-6 transition-all duration-200 hover:shadow-lg"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
-          <h3 className="text-sm font-medium text-admin-muted mb-2">
-            {title}
-          </h3>
-          <p className={`text-3xl font-bold ${colors.value}`}>
-            {value}
-          </p>
-        </div>
-        <div className={`p-3 rounded-lg ${colors.bg}`}>
-          <Icon className={`w-6 h-6 ${colors.icon}`} />
-        </div>
-      </div>
-    </motion.div>
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-admin bg-border shadow-sm lg:grid-cols-4">
+      {stats.map(({ title, value, icon: Icon, onClick, active, attention }) => (
+        <button
+          key={title}
+          type="button"
+          onClick={onClick}
+          aria-pressed={active}
+          className={`ring-admin group relative flex flex-col items-start gap-2 p-4 text-left sm:flex-row sm:items-center sm:gap-4 sm:p-5 transition-colors ${active ? "bg-admin-accent-soft" : "bg-admin-card hover:bg-admin"}`}
+        >
+          <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-lg ${attention && value > 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" : "bg-admin-accent-soft text-admin-accent"}`}>
+            <Icon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-2xl font-bold tabular-nums text-admin">{value}</span>
+            <span className="block text-sm text-admin-muted">{title}</span>
+          </span>
+          {active && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-admin-accent" />}
+        </button>
+      ))}
+    </div>
   );
 }

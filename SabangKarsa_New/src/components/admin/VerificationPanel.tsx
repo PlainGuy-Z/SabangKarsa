@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from "react-i18next";
 import { DataTable } from '@/components/admin/DataTable';
+import { Badge, FilterBar, Person } from '@/components/admin/ui';
 import { UserDetailModal } from '@/components/admin/UserDetailModal';
 import type { Notice } from '@/components/admin/UsersPanel';
 import { Pagination } from '@/components/Pagination';
 import { useClampPage, useListParams } from '@/hooks/useListParams';
 import { API_URL } from '@/lib/api';
 import {
-  VERIFICATION_COLORS,
+  VERIFICATION_TONES,
   VERIFICATION_LABELS,
   useAdminSummary,
   type VerificationRequest,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/admin';
 import { getJson, readResponse, toQuery } from '@/lib/http';
 import type { Paged } from '@/lib/pagination';
+import { formatMoment } from '@/lib/format';
 import "../../i18n/i18n";
 
 const STATUSES: VerificationStatus[] = ['pending', 'approved', 'rejected'];
@@ -53,12 +55,7 @@ export function VerificationPanel({ onNotice }: { onNotice: (notice: Notice) => 
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
   });
 
-  const rows = (data?.data ?? []).map((request) => ({
-    ...request,
-    name: request.user?.name || '-',
-    email: request.user?.email || '-',
-    phone: request.user?.no_hp || '-',
-  }));
+  const rows = (data?.data ?? []).map((request) => ({ ...request, name: request.user?.name || '-' }));
 
   return (
     <>
@@ -71,40 +68,30 @@ export function VerificationPanel({ onNotice }: { onNotice: (notice: Notice) => 
         emptyMessage={error ? t("list-error") : t("ad-verif-empty")}
         onRowClick={setSelected}
         toolbar={
-          <div className="flex flex-wrap gap-2">
-            {STATUSES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => setFilter('status', value === 'pending' ? '' : value)}
-                className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
-                  status === value ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-admin text-admin hover:bg-admin'
-                }`}
-              >
-                {t(VERIFICATION_LABELS[value])}
-                {value === 'pending' && summary ? ` (${summary.pendingVerifications})` : ''}
-              </button>
-            ))}
-          </div>
+          <FilterBar
+            label={t("filter-status-label")}
+            value={status}
+            onChange={(value) => setFilter('status', value === 'pending' ? '' : value)}
+            options={STATUSES.map((value) => ({
+              value,
+              label: t(VERIFICATION_LABELS[value]),
+              count: value === 'pending' ? summary?.pendingVerifications : undefined,
+            }))}
+          />
         }
         footer={data && <Pagination {...data} onPage={setPage} onLimit={setLimit} />}
         columns={[
-          { key: 'name', label: t("ad-tab-1-col-1"), render: (value) => <div className="font-medium">{value}</div> },
-          { key: 'email', label: t("ad-tab-1-col-2") },
-          { key: 'phone', label: t("ad-tab-1-col-4") },
+          { key: 'name', label: t("ad-tab-1-col-1"), render: (value) => <Person name={value} /> },
           {
             key: 'updatedAt',
             label: t("ad-verif-date"),
-            render: (value) => (value ? new Date(value).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'id-ID') : '-'),
+            render: (value) => (value ? formatMoment(value, i18n.language) : '-'),
           },
           {
             key: 'status',
             label: t("ad-tab-1-col-6"),
             render: (value: VerificationStatus) => (
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${VERIFICATION_COLORS[value]}`}>
-                {t(VERIFICATION_LABELS[value])}
-              </span>
+              <Badge tone={VERIFICATION_TONES[value]}>{t(VERIFICATION_LABELS[value])}</Badge>
             ),
           },
         ]}

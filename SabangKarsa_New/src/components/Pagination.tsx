@@ -15,7 +15,7 @@ interface PaginationProps {
 const button =
   "inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-border px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 const idle = "bg-card text-foreground hover:bg-muted";
-const current = "border-emerald-700 bg-emerald-700 text-white";
+const current = "border-transparent bg-emerald-500 text-white"; // teal situs, lihat index.css
 
 export function Pagination({ page, totalPages, total, limit, onPage, onLimit }: PaginationProps) {
   const { t } = useTranslation();
