@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { paymentMethodFields } = require("../utils/booking-fields");
 
 const bookingRentalSchema = new mongoose.Schema({
   user: {
@@ -28,6 +29,7 @@ const bookingRentalSchema = new mongoose.Schema({
   tinjauan_selesai: Date, // kapan admin menutup catatannya
   trx_id: String, // transaksi iPaymu yang melunasi
   ip_tag: { type: String, select: false }, // hanya diisi bila batas per IP dinyalakan
+  ...paymentMethodFields,
   status_pembayaran: {
     type: String,
     enum: ["pending", "paid", "failed", "cancelled"],
@@ -37,6 +39,8 @@ const bookingRentalSchema = new mongoose.Schema({
 { timestamps: true });
 
 bookingRentalSchema.index({ user: 1, createdAt: -1 });
+bookingRentalSchema.index({ "qris.status": 1 });
+bookingRentalSchema.index({ "qris.bukti_hash": 1 });
 bookingRentalSchema.index({ rental: 1, createdAt: -1 });
 
 module.exports = mongoose.model("BookingRental", bookingRentalSchema);

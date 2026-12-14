@@ -2,6 +2,23 @@ const express = require('express');
 const router = express.Router();
 const paymentController = require('../controllers/paymentController');
 const { reconcileSoon } = require('../utils/reconcile');
+const qrisController = require('../controllers/qrisController');
+const { verifyToken } = require('../middleware/auth');
+const { proofLimiter } = require('../middleware/security');
+const uploadImage = require('../middleware/uploadImage');
+
+// @route   GET /payments/metode
+// @desc    Metode untuk pesanan baru (ipaymu atau qris)
+// @access  Public
+router.get('/metode', qrisController.getMethod);
+
+// @route   GET /payments/qris/:jenis/:id
+// @desc    Halaman bayar QRIS milik pembeli (QR berisi nominal pesanan)
+router.get('/qris/:jenis/:id', verifyToken, qrisController.getPayment);
+
+// @route   POST /payments/qris/:jenis/:id/bukti
+// @desc    Unggah bukti transfer (bukti: JPG/PNG, nama_pengirim)
+router.post('/qris/:jenis/:id/bukti', verifyToken, proofLimiter, uploadImage('bukti'), qrisController.uploadProof);
 
 // @route   POST /payments/ipaymu/notify
 // @desc    Notifikasi pembayaran dari iPaymu

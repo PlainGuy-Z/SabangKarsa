@@ -173,7 +173,7 @@ test("admin: ringkasan menghitung tanpa mengirim isi daftar", { skip }, async (t
 
   const res = await get("/summary");
 
-  assert.deepEqual(res.body, { users: 3, sellers: 1, admins: 1, pendingVerifications: 1, flaggedPayments: 1 });
+  assert.deepEqual(res.body, { users: 3, sellers: 1, admins: 1, pendingVerifications: 1, flaggedPayments: 1, pendingQris: 0 });
 });
 
 test("admin: rute baru tertutup untuk selain admin", { skip }, async (t) => {

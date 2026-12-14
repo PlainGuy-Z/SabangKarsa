@@ -17,6 +17,7 @@ async function bookingsToCheck(since) {
     const list = await type.Model.find({
       status_pembayaran: { $in: ["pending", "failed", "cancelled", "paid"] },
       perlu_tinjauan: null,
+      metode_bayar: { $ne: "qris" }, // iPaymu tidak tahu apa-apa soal pesanan QRIS
       createdAt: { $gte: since },
     });
     for (const booking of list) {

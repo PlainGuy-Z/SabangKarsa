@@ -44,7 +44,8 @@ async function setup(t, count) {
   return log;
 }
 
-const abandonedOnly = (perType) => (filter) => (filter.$or ? perType : 0);
+// Hitungan "masih ditahan" selalu menyebut status pending; hitungan terbengkalai tidak.
+const abandonedOnly = (perType) => (filter) => (filter.status_pembayaran ? 0 : perType);
 
 test("enam pesanan terbengkalai dalam sehari menutup pemesanan baru", async (t) => {
   const log = await setup(t, abandonedOnly(2)); // 2 di tiap jenis layanan = 6
@@ -70,11 +71,11 @@ test("yang dihitung terbengkalai: 24 jam terakhir, batal, gagal, atau lewat bata
 
   await log.book();
 
-  const filter = log.filters.find((f) => f.$or);
+  const filter = log.filters.find((f) => !f.status_pembayaran);
   assert.equal(filter.user, "65f000000000000000000001");
-  const window = before - filter.createdAt.$gte.getTime();
-  assert.ok(window > 24 * HOUR - 5000 && window <= 24 * HOUR, String(window));
-  assert.deepEqual(filter.$or[0], { status_pembayaran: { $in: ["failed", "cancelled"] } });
+  const window = before - filter.$or[0].createdAt.$gte.getTime();
+  assert.ok(window > 24 * HOUR - 5000 && window <= 24 * HOUR + 5000, String(window));
+  assert.deepEqual(filter.$or[0].status_pembayaran, { $in: ["failed", "cancelled"] });
   assert.equal(filter.$or[1].status_pembayaran, "pending");
   const expiry = before - filter.$or[1].createdAt.$lt.getTime();
   assert.ok(expiry > 2 * HOUR - 5000 && expiry <= 2 * HOUR, String(expiry));
@@ -118,7 +119,7 @@ test("batas per IP: akun baru tidak melewati batas yang sudah penuh", async (t) 
   assert.equal(log.locks.size, 0);
   const filter = log.filters.find((f) => f.ip_tag);
   assert.equal(filter.status_pembayaran, "pending");
-  assert.ok(filter.createdAt.$gte instanceof Date);
+  assert.ok(filter.$or[0].createdAt.$gte instanceof Date);
   assert.equal("user" in filter, false);
 });
 

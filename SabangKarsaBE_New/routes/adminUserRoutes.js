@@ -4,6 +4,8 @@ const {verifyToken} = require("../middleware/auth");
 const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi, openDocument, listVerifikasi, getSummary } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
 const { listFlaggedPayments, resolveFlaggedPayment } = require("../controllers/flaggedPaymentController");
+const qris = require("../controllers/qrisAdminController");
+const uploadImage = require("../middleware/uploadImage");
 
 
 /**
@@ -84,5 +86,13 @@ router.get("/ip", verifyToken, verifyAdmin, (req, res) => {
 // Pembayaran yang perlu diperiksa atau direfund secara manual.
 router.get("/pembayaran-bermasalah", verifyToken, verifyAdmin, listFlaggedPayments);
 router.put("/pembayaran-bermasalah/:jenis/:id/selesai", verifyToken, verifyAdmin, resolveFlaggedPayment);
+
+// Pembayaran cadangan QRIS: pengaturan dan verifikasi manual.
+router.get("/pembayaran/pengaturan", verifyToken, verifyAdmin, qris.showSettings);
+router.put("/pembayaran/pengaturan", verifyToken, verifyAdmin, qris.setActive);
+router.post("/pembayaran/qris-gambar", verifyToken, verifyAdmin, uploadImage("gambar"), qris.uploadQris);
+router.get("/pembayaran/qris", verifyToken, verifyAdmin, qris.listWaiting);
+router.get("/pembayaran/qris/:jenis/:id/bukti", verifyToken, verifyAdmin, qris.openProof);
+router.put("/pembayaran/qris/:jenis/:id", verifyToken, verifyAdmin, qris.decide);
 
 module.exports = router;

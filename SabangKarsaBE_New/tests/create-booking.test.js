@@ -1,6 +1,6 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount } = require("./helpers");
+const { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakeSettings, fakePendingCount } = require("./helpers");
 
 const Penginapan = require("../models/Penginapan");
 const Booking = require("../models/Booking");
@@ -17,6 +17,7 @@ const DATES = { start: "2027-03-01", end: "2027-03-04" }; // 3 hari
 const KINDS = [
   {
     name: "penginapan",
+    kind: "penginapan",
     routes: () => require("../routes/bookingPenginapanRoutes"),
     Product: Penginapan,
     Model: Booking,
@@ -32,6 +33,7 @@ const KINDS = [
   },
   {
     name: "rental",
+    kind: "rental",
     routes: () => require("../routes/bookingRentalRoutes"),
     Product: Rental,
     Model: BookingRental,
@@ -47,6 +49,7 @@ const KINDS = [
   },
   {
     name: "pemandu wisata",
+    kind: "tourGuide",
     routes: () => require("../routes/bookingTourGuideRoutes"),
     Product: TourGuide,
     Model: BookingTourGuide,
@@ -165,6 +168,49 @@ for (const kind of KINDS) {
 
       assert.equal(res.status, 401);
       assert.equal(log.created.length, 0);
+    });
+
+    const QRIS_ON = { qris_aktif: true, qris_payload: "isi-qris" };
+    const qrisPage = `/pesanan?tab=${kind.kind.toLowerCase()}&bayar=${BOOKING_ID}`;
+
+    test("saat QRIS menyala: tanpa iPaymu, pesanan dicatat qris tanpa halaman bayar luar", async (t) => {
+      const log = fakeDatabase(t, kind);
+      fakeSettings(t, QRIS_ON);
+      const sent = fakeIpaymu(t, paymentPage);
+
+      const res = await send(t, { ...kind.body, metode_bayar: "ipaymu" }, tokenFor({ id: "65f0000000000000000000d1" }));
+
+      assert.equal(res.status, 201);
+      assert.equal(kind.pageOf(res.body), qrisPage);
+      assert.equal(log.created[0].metode_bayar, "qris");
+      assert.equal(log.created[0][kind.totalKey], kind.total);
+      assert.equal(sent.length, 0);
+      assert.equal(log.deleted, 0);
+    });
+
+    test("QRIS tetap jalan walau iPaymu belum diatur", async (t) => {
+      const va = process.env.IPAYMU_VA;
+      delete process.env.IPAYMU_VA;
+      t.after(() => (process.env.IPAYMU_VA = va));
+      fakeDatabase(t, kind);
+      fakeSettings(t, QRIS_ON);
+
+      assert.equal((await send(t, kind.body, tokenFor({ id: "65f0000000000000000000dd" }))).status, 201);
+    });
+
+    test("QRIS mati atau belum ada isinya: tetap iPaymu, pembeli tidak bisa memilih qris", async (t) => {
+      for (const settings of [null, { qris_aktif: false, qris_payload: "isi-qris" }, { qris_aktif: true }]) {
+        const log = fakeDatabase(t, kind);
+        fakeSettings(t, settings);
+        const sent = fakeIpaymu(t, paymentPage);
+
+        const res = await send(t, { ...kind.body, metode_bayar: "qris" }, tokenFor({ id: "65f0000000000000000000ee" }));
+
+        assert.equal(res.status, 201, JSON.stringify(settings));
+        assert.equal(kind.pageOf(res.body), PAGE);
+        assert.equal(log.created[0].metode_bayar, "ipaymu");
+        assert.equal(sent.length, 1);
+      }
     });
 
     test("menghapus pesanan bila halaman bayar gagal dibuat", async (t) => {

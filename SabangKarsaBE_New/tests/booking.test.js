@@ -58,13 +58,16 @@ test("parsePositiveInteger returns a number, never a string", () => {
   }
 });
 
-test("tanpa pengaturan, pesanan yang belum dibayar menahan tanggal 2 jam", () => {
+test("tanpa pengaturan, pesanan yang belum dibayar menahan tanggal 2 jam (iPaymu)", () => {
   delete process.env.PAYMENT_EXPIRY_HOURS;
   const now = new Date("2027-01-02T12:00:00Z");
   assert.deepEqual(activeBookingFilter(now), {
     $or: [
       { status_pembayaran: "paid" },
-      { status_pembayaran: "pending", createdAt: { $gte: new Date("2027-01-02T10:00:00Z") } },
+      { status_pembayaran: "pending", metode_bayar: { $ne: "qris" }, createdAt: { $gte: new Date("2027-01-02T10:00:00Z") } },
+      { status_pembayaran: "pending", metode_bayar: "qris", "qris.status": null, createdAt: { $gte: new Date("2027-01-01T12:00:00Z") } },
+      { status_pembayaran: "pending", metode_bayar: "qris", "qris.status": "ditolak", "qris.batas_unggah_ulang": { $gte: now } },
+      { status_pembayaran: "pending", metode_bayar: "qris", "qris.status": "menunggu" },
     ],
   });
 });

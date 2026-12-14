@@ -47,6 +47,14 @@ const bookingLimiter = rateLimit({
   message: { error: "Terlalu banyak pesanan. Coba lagi dalam satu jam." },
 });
 
+// Unggah bukti: cukup untuk beberapa kali salah kirim.
+const proofLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => String(req.user.id),
+  message: { error: "Terlalu banyak unggahan. Coba lagi dalam satu jam." },
+});
+
 const phoneCheckLimiter = attemptLimiter(30, (req) => ipKeyGenerator(req.ip), { skipSuccessfulRequests: false });
 
-module.exports = { isAllowedOrigin, loginLimiters, registerLimiter, bookingLimiter, phoneCheckLimiter };
+module.exports = { isAllowedOrigin, loginLimiters, registerLimiter, bookingLimiter, proofLimiter, phoneCheckLimiter };

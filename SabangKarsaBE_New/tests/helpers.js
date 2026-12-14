@@ -84,8 +84,14 @@ const paymentPage = () => ({
   payload: { Status: 200, Data: { SessionID: "SESSION-1", Url: "https://sandbox.ipaymu.com/payment/SESSION-1" } },
 });
 
+// Pengaturan pembayaran tiruan; null berarti belum pernah diatur (iPaymu).
+function fakeSettings(t, settings = null) {
+  t.mock.method(require("../models/PengaturanPembayaran"), "findById", async () => settings);
+}
+
 // Kunci pemesanan di memori, meniru _id unik MongoDB.
 function fakeLocks(t) {
+  fakeSettings(t); // setiap pemesanan membaca pengaturan; tanpa ini tes menunggu database
   const Lock = require("../models/Lock");
   const locks = new Map();
   t.mock.method(Lock, "create", async ({ _id, owner }) => {
@@ -112,4 +118,4 @@ function fakeAccount(t, role) {
   }));
 }
 
-module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakePendingCount, fakeAccount };
+module.exports = { USER, tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakeSettings, fakePendingCount, fakeAccount };
