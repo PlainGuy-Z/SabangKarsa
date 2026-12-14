@@ -42,7 +42,7 @@ export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps)
       label: t("ad-menu-payments"),
       icon: Wallet,
       path: '/admin/dashboard?tab=pembayaran',
-      count: summary?.flaggedPayments,
+      count: (summary?.flaggedPayments ?? 0) + (summary?.pendingQris ?? 0),
     },
   ];
 

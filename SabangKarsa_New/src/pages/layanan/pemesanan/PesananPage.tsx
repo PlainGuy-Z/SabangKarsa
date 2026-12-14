@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
 import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
+import { QrisOrderLink, type QrisOrder } from "@/components/QrisOrderLink";
 
 // Interfaces
 interface ResItem {
@@ -17,7 +18,7 @@ interface ResItem {
   name: string;
 }
 
-interface BookingRental {
+interface BookingRental extends QrisOrder {
   _id: string;
   rental: string | ResItem;
   tanggalMulai: string;
@@ -26,7 +27,7 @@ interface BookingRental {
   status_pembayaran: string;
 }
 
-interface BookingPenginapan {
+interface BookingPenginapan extends QrisOrder {
   _id: string;
   penginapan: string | ResItem;
   check_in_date: string;
@@ -36,7 +37,7 @@ interface BookingPenginapan {
   status_pembayaran: string;
 }
 
-interface BookingTourGuide {
+interface BookingTourGuide extends QrisOrder {
   _id: string;
   tourGuide: string | ResItem;
   tanggalMulai: string;
@@ -78,15 +79,15 @@ export default function PesananPage() {
       case 'capture':
         return 'bg-emerald-500 text-white shadow-md';
       case 'pending':
-        return 'bg-amber-500 text-white shadow-md';
+        return 'bg-amber-700 text-white shadow-md';
       case 'expire':
       case 'cancel':
       case 'deny':
       case 'failed':
       case 'cancelled':
-        return 'bg-red-500 text-white shadow-md';
+        return 'bg-red-700 text-white shadow-md';
       default:
-        return 'bg-gray-500 text-white shadow-md';
+        return 'bg-gray-600 text-white shadow-md';
     }
   };
 
@@ -110,6 +111,15 @@ export default function PesananPage() {
       default:
         return status || t("usrbook-status-6");
     }
+  };
+
+  // A QRIS order that is still unpaid says where it stands with the admin.
+  const orderText = (order: QrisOrder) => {
+    if (order.metode_bayar === "qris" && order.status_pembayaran === "pending") {
+      if (order.qris?.status === "menunggu") return t("qr-waiting");
+      if (order.qris?.status === "ditolak") return t("qr-rejected");
+    }
+    return getStatusText(order.status_pembayaran);
   };
 
   return (
@@ -219,7 +229,7 @@ export default function PesananPage() {
                       <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-rental-p")}</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
                       {rentalBookings.map((booking) => (
                         <motion.div
                           key={booking._id}
@@ -238,7 +248,7 @@ export default function PesananPage() {
                               </div>
                             </div>
                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(booking.status_pembayaran)}`}>
-                              {getStatusText(booking.status_pembayaran)}
+                              {orderText(booking)}
                             </span>
                           </div>
                           
@@ -258,6 +268,7 @@ export default function PesananPage() {
                               </span>
                             </div>
                           </div>
+                          <QrisOrderLink kind="rental" order={booking} />
                         </motion.div>
                       ))}
                     </div>
@@ -278,7 +289,7 @@ export default function PesananPage() {
                       <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-acc-p")}</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
                       {penginapanBookings.map((booking) => (
                         <motion.div
                           key={booking._id}
@@ -297,7 +308,7 @@ export default function PesananPage() {
                               </div>
                             </div>
                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(booking.status_pembayaran)}`}>
-                              {getStatusText(booking.status_pembayaran)}
+                              {orderText(booking)}
                             </span>
                           </div>
                           
@@ -325,6 +336,7 @@ export default function PesananPage() {
                               </span>
                             </div>
                           </div>
+                          <QrisOrderLink kind="penginapan" order={booking} />
                         </motion.div>
                       ))}
                     </div>
@@ -345,7 +357,7 @@ export default function PesananPage() {
                       <p className="text-muted-foreground">{status ? t("filter-no-match") : t("book-tg-p")}</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
                       {tourGuideBookings.map((booking) => (
                         <motion.div
                           key={booking._id}
@@ -364,7 +376,7 @@ export default function PesananPage() {
                               </div>
                             </div>
                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(booking.status_pembayaran)}`}>
-                              {getStatusText(booking.status_pembayaran)}
+                              {orderText(booking)}
                             </span>
                           </div>
                           
@@ -389,6 +401,7 @@ export default function PesananPage() {
                               </span>
                             </div>
                           </div>
+                          <QrisOrderLink kind="tourGuide" order={booking} />
                         </motion.div>
                       ))}
                     </div>
