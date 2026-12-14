@@ -84,6 +84,24 @@ describe("halaman bayar", () => {
     assert.equal(res.cacheControl, "no-store");
   });
 
+  test("nominal QR selalu total yang tersimpan di pesanan, bukan hitungan ulang", async (t) => {
+    for (const total of [1, 1500, 999_999, 10_000_000]) {
+      const { view } = await setup(t, { penginapan: [booking({ total_harga: total, jumlah_kamar: 3 })] });
+      const res = await view();
+      assert.equal(res.body.total, total);
+      const text = decodeQr(Buffer.from(res.body.qr.split(",")[1], "base64"));
+      assert.equal(parseFields(text).find((f) => f.tag === "54").value, String(total));
+    }
+  });
+
+  test("pesanan di atas batas QRIS tidak diberi QR, dengan pesan yang jelas", async (t) => {
+    const { view } = await setup(t, { penginapan: [booking({ total_harga: 10_000_001 })] });
+    const res = await view();
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /Rp10\.000\.000/);
+    assert.equal(res.body.qr, undefined);
+  });
+
   test("hanya pemiliknya; tanpa login ditolak", async (t) => {
     const { view } = await setup(t);
     assert.equal((await view(undefined, null)).status, 401);

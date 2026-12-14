@@ -1,5 +1,6 @@
 // Isi QRIS memakai format EMVCo: deretan "tag (2) panjang (2) nilai", ditutup CRC di tag 63.
 const MAX_LENGTH = 512;
+const MAX_AMOUNT = 10_000_000; // batas Bank Indonesia per transaksi QRIS
 
 // Pesannya ditulis untuk admin dan aman ditampilkan apa adanya.
 class QrisError extends Error {
@@ -53,8 +54,9 @@ function readQris(payload) {
 // QRIS dengan nominal tertanam, sehingga pembeli tidak mengetik apa pun.
 function withAmount(payload, amount) {
   readQris(payload);
-  if (!Number.isSafeInteger(amount) || amount <= 0 || String(amount).length > 13) {
-    throw new QrisError("Nominal tidak sah");
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new QrisError("Nominal tidak sah");
+  if (amount > MAX_AMOUNT) {
+    throw new QrisError("Total melebihi batas QRIS Rp10.000.000 per transaksi. Hubungi admin.");
   }
   // 54 = nominal, 55-57 = tip, 63 = CRC. Semuanya disusun ulang.
   const fields = parseFields(payload).filter(({ tag }) => !["54", "55", "56", "57", "63"].includes(tag));
@@ -67,4 +69,4 @@ function withAmount(payload, amount) {
   return body + crc16(body);
 }
 
-module.exports = { QrisError, crc16, parseFields, readQris, withAmount };
+module.exports = { QrisError, MAX_AMOUNT, crc16, parseFields, readQris, withAmount };

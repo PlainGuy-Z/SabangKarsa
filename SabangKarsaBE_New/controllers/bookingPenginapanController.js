@@ -2,7 +2,7 @@ const Booking = require("../models/Booking");
 const Penginapan = require("../models/Penginapan");
 const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, parsePositiveInteger, activeBookingFilter } = require("../utils/booking");
-const { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
+const { startPayment, overQrisLimit, QRIS_OVER_LIMIT, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
 const { activeMethod } = require("../utils/payment-method");
 const { sendError } = require("../utils/errors");
@@ -38,6 +38,10 @@ exports.createBooking = async (req, res) => {
     const total_harga = Math.round(penginapanData.hargaPerMalam * range.days * jumlah_kamar);
     if (!(total_harga > 0)) {
       return res.status(400).json({ error: "Harga penginapan belum tersedia" });
+    }
+
+    if (overQrisLimit(metode, total_harga)) {
+      return res.status(400).json({ error: QRIS_OVER_LIMIT });
     }
 
     // Step 2-3: Cek kamar lalu simpan, terkunci agar tidak bisa disalip

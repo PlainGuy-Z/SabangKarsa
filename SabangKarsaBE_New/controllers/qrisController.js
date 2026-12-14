@@ -4,7 +4,7 @@ const proofStorage = require("../utils/proof-storage");
 const { getSettings, activeMethod } = require("../utils/payment-method");
 const { TYPES, DETAILS, typeOf, uploadDeadline, stateOf, canUpload } = require("../utils/qris-orders");
 const { imageType, qrDataUrl } = require("../utils/qris-image");
-const { withAmount } = require("../utils/qris");
+const { withAmount, QrisError } = require("../utils/qris");
 const { uploadClauses } = require("../utils/booking");
 const { withLock, ReserveError } = require("../utils/reserve");
 
@@ -53,7 +53,7 @@ async function view({ kind, item, label, totalKey, from, to, booking }) {
 }
 
 function fail(res, err, context) {
-  if (err instanceof ReserveError) return res.status(err.status).json({ error: err.message });
+  if (err instanceof ReserveError || err instanceof QrisError) return res.status(err.status).json({ error: err.message });
   console.error(`${context}:`, err.message);
   return res.status(500).json({ error: "Terjadi kesalahan pada server" });
 }

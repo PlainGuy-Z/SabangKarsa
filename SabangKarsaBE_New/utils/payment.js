@@ -1,8 +1,14 @@
 const ipaymu = require("./ipaymu");
 const { BOOKING_TYPES } = require("./payment-status");
+const { MAX_AMOUNT } = require("./qris");
 
 const PAYMENT_UNAVAILABLE = "Pembayaran belum tersedia. Silakan coba lagi nanti.";
 const PAYMENT_FAILED = "Gagal membuat pembayaran. Silakan coba lagi.";
+
+// Diperiksa sebelum pesanan dibuat, supaya tanggal tidak tertahan pesanan yang tak bisa dibayar.
+const QRIS_OVER_LIMIT =
+  "Total melebihi batas QRIS Rp10.000.000 per transaksi. Kurangi jumlah hari atau kamar, atau hubungi admin.";
+const overQrisLimit = (metode, total) => metode === "qris" && total > MAX_AMOUNT;
 
 // Membuat halaman bayar untuk pesanan baru. Pesanan dihapus bila gagal,
 // supaya tanggalnya tidak tertahan. Mengembalikan URL atau null.
@@ -31,4 +37,4 @@ async function startPayment(booking, prefix, { product, description, amount, use
   }
 }
 
-module.exports = { startPayment, PAYMENT_UNAVAILABLE, PAYMENT_FAILED };
+module.exports = { startPayment, overQrisLimit, QRIS_OVER_LIMIT, PAYMENT_UNAVAILABLE, PAYMENT_FAILED };
