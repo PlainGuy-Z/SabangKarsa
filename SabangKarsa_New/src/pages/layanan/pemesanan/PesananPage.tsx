@@ -12,6 +12,7 @@ import { PaymentResult } from "@/components/PaymentResult";
 import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
 import { QrisOrderLink, type QrisOrder } from "@/components/QrisOrderLink";
 import { formatDay, rupiah } from "@/lib/format";
+import { expiredAtIpaymu } from "@/lib/qris";
 
 // Interfaces
 interface ResItem {
@@ -121,6 +122,7 @@ export default function PesananPage() {
       if (order.qris?.status === "menunggu") return t("qr-waiting");
       if (order.qris?.status === "ditolak") return t("qr-rejected");
     }
+    if (expiredAtIpaymu(order)) return getStatusText("expire");
     return getStatusText(order.status_pembayaran);
   };
 

@@ -201,6 +201,8 @@ const X = {
   cancelledOld: "65f0000000000000000000e9",
   failedOld: "65f0000000000000000000ea",
   noStatus: "65f0000000000000000000eb",
+  ipaymuExpired: "65f0000000000000000000ec",
+  ipaymuCancelled: "65f0000000000000000000ed",
 };
 const qris = (hours, qrisField) => ({ metode_bayar: "qris", ...(qrisField && { qris: qrisField }), createdAt: ago(hours) });
 const expirySeed = () => ({
@@ -217,6 +219,9 @@ const expirySeed = () => ({
     stay(X.failedOld, ago(500), { status_pembayaran: "failed" }),
     // Pesanan lama tanpa kolom status sama sekali; Mongoose mengisinya "pending" saat dibaca.
     stay(X.noStatus, ago(9000), { status_pembayaran: undefined }),
+    // iPaymu sendiri yang menyatakan kedaluwarsa (-2) atau batal (2).
+    stay(X.ipaymuExpired, ago(500), { status_pembayaran: "failed", status_ipaymu: -2 }),
+    stay(X.ipaymuCancelled, ago(500), { status_pembayaran: "failed", status_ipaymu: 2 }),
   ],
   rental: [],
   tourGuide: [],
@@ -227,7 +232,7 @@ describe("kedaluwarsa", () => {
   test("tiap baris membawa tanda kedaluwarsa menurut metodenya", async (t) => {
     const { call } = await setup(t, "admin", expirySeed());
     const res = await call("GET", "/admin/transaksi?page=1&limit=50", { token: tokenFor({ id: ADMIN, role: "admin" }) });
-    assert.equal(res.body.total, 11);
+    assert.equal(res.body.total, 13);
     const flag = Object.fromEntries(res.body.data.map((row) => [row.id, row.expired]));
 
     assert.deepEqual(flag, {
@@ -242,6 +247,8 @@ describe("kedaluwarsa", () => {
       [X.cancelledOld]: false,
       [X.failedOld]: false,
       [X.noStatus]: true,
+      [X.ipaymuExpired]: true,
+      [X.ipaymuCancelled]: false,
     });
   });
 
@@ -250,10 +257,10 @@ describe("kedaluwarsa", () => {
     const token = tokenFor({ id: ADMIN, role: "admin" });
 
     assert.deepEqual(sorted(ids(await all(call, token, "&status=pending"))), sorted([X.ipaymuNew, X.qrisNew, X.rejectedSoon, X.waitingOld]));
-    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate, X.noStatus]));
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate, X.noStatus, X.ipaymuExpired]));
     assert.deepEqual(ids(await all(call, token, "&status=paid")), [X.paidOld]);
     assert.deepEqual(ids(await all(call, token, "&status=cancelled")), [X.cancelledOld]);
-    assert.deepEqual(ids(await all(call, token, "&status=failed")), [X.failedOld]);
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=failed"))), sorted([X.failedOld, X.ipaymuCancelled]));
     assert.deepEqual(ids(await all(call, token, "&status=menunggu")), [X.waitingOld]);
   });
 
@@ -263,18 +270,18 @@ describe("kedaluwarsa", () => {
 
     assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa&metode=qris"))), sorted([X.qrisOld, X.rejectedLate]));
     // pesanan lama tanpa kolom metode dan status dianggap iPaymu yang pending
-    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa&metode=ipaymu"))), sorted([X.ipaymuOld, X.noStatus]));
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa&metode=ipaymu"))), sorted([X.ipaymuOld, X.noStatus, X.ipaymuExpired]));
     assert.deepEqual(ids(await all(call, token, "&status=kedaluwarsa&kind=rental")), []);
-    assert.equal((await all(call, token, "")).body.total, 11);
+    assert.equal((await all(call, token, "")).body.total, 13);
     // jumlah per saringan menjumlah ke total: tidak ada pesanan yang hilang atau ganda
     const parts = await Promise.all(["pending", "kedaluwarsa", "paid", "cancelled", "failed"].map((s) => all(call, token, `&status=${s}`)));
-    assert.equal(parts.reduce((sum, res) => sum + res.body.total, 0), 11);
+    assert.equal(parts.reduce((sum, res) => sum + res.body.total, 0), 13);
   });
 
   test("seller melihat tanda dan saringan yang sama untuk layanannya", async (t) => {
     const { call } = await setup(t, "seller", expirySeed());
     const token = tokenFor({ id: SELLER_1, role: "seller" });
-    assert.deepEqual(sorted(ids(await mine(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate, X.noStatus]));
+    assert.deepEqual(sorted(ids(await mine(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate, X.noStatus, X.ipaymuExpired]));
     const res = await mine(call, token, "");
     assert.equal(res.body.data.find((row) => row.id === X.ipaymuOld).expired, true);
   });
@@ -283,6 +290,6 @@ describe("kedaluwarsa", () => {
     const { call } = await setup(t, "admin", expirySeed());
     const res = await all(call, tokenFor({ id: ADMIN, role: "admin" }), "&status[$nor]=x&status=kedaluwarsa%24");
     assert.equal(res.status, 200);
-    assert.equal(res.body.total, 11);
+    assert.equal(res.body.total, 13);
   });
 });

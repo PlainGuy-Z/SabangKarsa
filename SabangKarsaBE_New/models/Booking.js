@@ -13,6 +13,7 @@ const bookingSchema = new mongoose.Schema({
     enum: ["pending", "paid", "failed", "cancelled"],
     default: "pending"
   },
+  status_ipaymu: Number, // kode iPaymu saat pesanan digagalkan: -2 kedaluwarsa, 2 batal, 5 gagal
   payment_id: String,
   perlu_tinjauan: String, // alasan pembayaran ini harus dicek manual
   tinjauan_selesai: Date, // kapan admin menutup catatannya

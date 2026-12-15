@@ -168,7 +168,7 @@ test("transaksi kedaluwarsa hanya menggagalkan pesanan yang masih pending", asyn
   await notify(t, callback());
 
   assert.deepEqual(updates, [
-    { filter: { _id: ID, status_pembayaran: "pending" }, update: { status_pembayaran: "failed" } },
+    { filter: { _id: ID, status_pembayaran: "pending" }, update: { status_pembayaran: "failed", status_ipaymu: -2 } },
   ]);
 });
 

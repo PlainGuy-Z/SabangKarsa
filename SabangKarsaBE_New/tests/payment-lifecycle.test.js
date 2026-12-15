@@ -233,13 +233,24 @@ describe("iPaymu: webhook yang datang setelah pembeli kembali", () => {
     assert.equal("reason" in (await sellerRow()), false);
   });
 
-  test("iPaymu menjawab kedaluwarsa: pesanan gagal dan pembeli melihat dibatalkan", async (t) => {
+  test("iPaymu menjawab kedaluwarsa: pembeli dan admin melihat kedaluwarsa, bukan gagal", async (t) => {
     const { call, status, adminRow } = await setup(t, "ipaymu");
     fakeIpaymu(t, iPaymuSays({ Status: -2 }));
     await sendWebhook(call);
 
+    assert.equal(await status(), "kedaluwarsa");
+    const row = await adminRow();
+    assert.equal(row.status, "failed");
+    assert.equal(row.expired, true);
+  });
+
+  test("iPaymu menjawab batal: tetap gagal, tidak ditandai kedaluwarsa", async (t) => {
+    const { call, status, adminRow } = await setup(t, "ipaymu");
+    fakeIpaymu(t, iPaymuSays({ Status: 2 }));
+    await sendWebhook(call);
+
     assert.equal(await status(), "dibatalkan");
-    assert.equal((await adminRow()).status, "failed");
+    assert.equal((await adminRow()).expired, false);
   });
 
   test("dibayar setelah pesanan dibatalkan: tetap batal, uangnya dicatat untuk admin", async (t) => {

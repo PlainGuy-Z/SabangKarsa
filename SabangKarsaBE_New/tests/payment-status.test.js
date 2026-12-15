@@ -58,3 +58,9 @@ for (const [name, routes, Model, method, path] of ENDPOINTS) {
     assert.equal(res.status, 404);
   });
 }
+
+test("ketiga model pesanan menyimpan kode status iPaymu, supaya tidak dibuang Mongoose", () => {
+  for (const name of ["Booking", "BookingRental", "BookingTourGuide"]) {
+    assert.equal(require(`../models/${name}`).schema.path("status_ipaymu")?.instance, "Number", name);
+  }
+});

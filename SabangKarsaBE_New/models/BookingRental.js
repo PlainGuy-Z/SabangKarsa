@@ -34,7 +34,8 @@ const bookingRentalSchema = new mongoose.Schema({
     type: String,
     enum: ["pending", "paid", "failed", "cancelled"],
     default: "pending"
-  }
+  },
+  status_ipaymu: Number // kode iPaymu saat pesanan digagalkan: -2 kedaluwarsa, 2 batal, 5 gagal
 },
 { timestamps: true });
 

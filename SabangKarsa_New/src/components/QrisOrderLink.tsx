@@ -9,6 +9,7 @@ import "../i18n/i18n";
 export interface QrisOrder {
   _id: string;
   status_pembayaran: string;
+  status_ipaymu?: number;
   metode_bayar?: string;
   qris?: { status?: string };
 }

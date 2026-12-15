@@ -14,6 +14,10 @@ const BOOKING_TYPES = {
 const PAID = [1, 6, 7]; // berhasil, berhasil belum cair, escrow
 const FAILED = [-2, 2, 5]; // kedaluwarsa, batal, gagal
 const REFUNDED = 3;
+const IPAYMU_EXPIRED = -2;
+
+// Gagal karena iPaymu menyatakan waktunya habis, bukan karena dibatalkan atau ditolak.
+const expiredAtIpaymu = (booking) => booking.status_pembayaran === "failed" && booking.status_ipaymu === IPAYMU_EXPIRED;
 
 const sameSession = (a, b) => Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
 
@@ -71,8 +75,8 @@ async function applyStatus(found, transaction) {
   } else if (status === REFUNDED) {
     await flag(Model, { _id: booking._id }, "iPaymu melaporkan refund");
   } else if (FAILED.includes(status)) {
-    await Model.updateOne({ _id: booking._id, status_pembayaran: "pending" }, { status_pembayaran: "failed" });
+    await Model.updateOne({ _id: booking._id, status_pembayaran: "pending" }, { status_pembayaran: "failed", status_ipaymu: status });
   }
 }
 
-module.exports = { BOOKING_TYPES, PAID, sameSession, applyStatus, flag, isOverbooked };
+module.exports = { BOOKING_TYPES, PAID, IPAYMU_EXPIRED, expiredAtIpaymu, sameSession, applyStatus, flag, isOverbooked };
