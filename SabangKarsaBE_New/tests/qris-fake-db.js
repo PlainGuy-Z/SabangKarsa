@@ -15,6 +15,7 @@ const same = (a, b) => {
 function matches(doc, filter) {
   return Object.entries(filter).every(([key, rule]) => {
     if (key === "$or") return rule.some((clause) => matches(doc, clause));
+    if (key === "$nor") return !rule.some((clause) => matches(doc, clause));
     const value = read(doc, key) ?? null;
     if (rule === null) return value === null;
     if (typeof rule !== "object" || rule instanceof Date || rule.constructor?.name === "ObjectId" || rule._id) {
