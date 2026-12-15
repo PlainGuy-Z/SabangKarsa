@@ -2,13 +2,36 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { fetchSettings, sendQrisImage, setActive, shrinkImage } from "@/lib/qris";
+import { fetchSettings, sendQrisImage, setActive, setBookingClosed, shrinkImage } from "@/lib/qris";
 import "../../i18n/i18n";
 
 const KEY = ["admin", "qris-settings"];
 const primary = "bg-admin-accent text-white hover:opacity-90";
 
-// Which method new orders use, and the merchant QRIS behind the backup one.
+interface SwitchProps {
+  on: boolean;
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+function Switch({ on, label, disabled, onClick }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-admin-accent" : "bg-gray-500"}`}
+    >
+      <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${on ? "translate-x-5" : ""}`} />
+    </button>
+  );
+}
+
+// Whether new orders are taken at all, which method they use, and the merchant QRIS behind the backup one.
 export function QrisSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -30,6 +53,13 @@ export function QrisSettings() {
     mutationFn: setActive,
     onSuccess: (answer) => queryClient.setQueryData(KEY, answer),
   });
+  const bookings = useMutation({
+    mutationFn: setBookingClosed,
+    onSuccess: (answer) => {
+      queryClient.setQueryData(KEY, answer);
+      void queryClient.invalidateQueries({ queryKey: ["payment-method"] });
+    },
+  });
 
   const pick = async (picked?: File) => {
     check.reset();
@@ -42,11 +72,16 @@ export function QrisSettings() {
   };
 
   const data = settings.data;
-  const problem = (settings.error ?? check.error ?? save.error ?? toggle.error)?.message;
+  const problem = (settings.error ?? check.error ?? save.error ?? toggle.error ?? bookings.error)?.message;
 
   if (!data) {
     return <p className="p-6 text-center text-admin-muted">{problem ?? t("admin-dt-loading")}</p>;
   }
+
+  const flipBookings = () => {
+    const closed = data.pemesanan_ditutup;
+    if (window.confirm(t(closed ? "qr-ad-booking-open-confirm" : "qr-ad-booking-close-confirm"))) bookings.mutate(!closed);
+  };
 
   const flip = () => {
     if (window.confirm(t(data.aktif ? "qr-ad-off-confirm" : "qr-ad-on-confirm"))) toggle.mutate(!data.aktif);
@@ -55,20 +90,31 @@ export function QrisSettings() {
   return (
     <section className="max-w-3xl space-y-6 rounded-xl border border-admin bg-admin-card p-6 shadow-sm">
       <div>
+        <h2 className="text-lg font-semibold text-admin">{t("qr-ad-booking")}</h2>
+        <p className="text-sm text-admin-muted">{t("qr-ad-booking-sub")}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <Switch
+            on={data.pemesanan_ditutup}
+            label={t("qr-ad-booking-switch")}
+            disabled={bookings.isPending}
+            onClick={flipBookings}
+          />
+          <span className="font-medium text-admin">
+            {t(data.pemesanan_ditutup ? "qr-ad-booking-closed" : "qr-ad-booking-open")}
+          </span>
+        </div>
+      </div>
+
+      <div className="border-t border-admin pt-4">
         <h2 className="text-lg font-semibold text-admin">{t("qr-ad-mode")}</h2>
         <p className="text-sm text-admin-muted">{t("qr-ad-mode-sub")}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={data.aktif}
-            aria-label={t("qr-ad-switch")}
+          <Switch
+            on={data.aktif}
+            label={t("qr-ad-switch")}
             disabled={toggle.isPending || (!data.aktif && !data.tersedia)}
             onClick={flip}
-            className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${data.aktif ? "bg-admin-accent" : "bg-gray-500"}`}
-          >
-            <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${data.aktif ? "translate-x-5" : ""}`} />
-          </button>
+          />
           <span className="font-medium text-admin">{t(data.aktif ? "qr-ad-on" : "qr-ad-off")}</span>
         </div>
         {!data.tersedia && <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">{t("qr-ad-need-image")}</p>}
