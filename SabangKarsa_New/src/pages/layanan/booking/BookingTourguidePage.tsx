@@ -14,7 +14,7 @@ import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { useBooking } from "@/hooks/useBooking";
 import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
-import { BookingClosedNotice } from "@/components/BookingClosedNotice";
+import { BookingClosedNotice, BookingStatusLoading } from "@/components/BookingClosedNotice";
 import { useQrisCheckout } from "@/hooks/useQrisCheckout";
 import { rupiah } from "@/lib/format";
 
@@ -129,6 +129,8 @@ export default function BookingTourguidePage() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         {checkout.orderId ? (
           <QrisCheckout jenis="tourGuide" id={checkout.orderId} />
+        ) : checkout.checking ? (
+          <BookingStatusLoading />
         ) : checkout.closed ? (
           <BookingClosedNotice />
         ) : (

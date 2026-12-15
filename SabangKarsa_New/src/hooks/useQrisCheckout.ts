@@ -14,6 +14,8 @@ export function useQrisCheckout() {
     orderId,
     qrisActive: method.data?.metode === "qris",
     closed: method.data?.pemesanan_ditutup === true,
+    // Only while the first answer is on its way; on an error the form shows and the server still guards.
+    checking: !orderId && method.isPending,
     open,
   };
 }
