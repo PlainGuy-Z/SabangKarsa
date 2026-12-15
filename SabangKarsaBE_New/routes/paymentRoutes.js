@@ -4,7 +4,7 @@ const paymentController = require('../controllers/paymentController');
 const { reconcileSoon } = require('../utils/reconcile');
 const qrisController = require('../controllers/qrisController');
 const { verifyToken } = require('../middleware/auth');
-const { proofLimiter } = require('../middleware/security');
+const { proofLimiter, statusLimiter } = require('../middleware/security');
 const uploadImage = require('../middleware/uploadImage');
 
 // @route   GET /payments/metode
@@ -19,6 +19,10 @@ router.get('/qris/:jenis/:id', verifyToken, qrisController.getPayment);
 // @route   POST /payments/qris/:jenis/:id/bukti
 // @desc    Unggah bukti transfer (bukti: JPG/PNG, nama_pengirim)
 router.post('/qris/:jenis/:id/bukti', verifyToken, proofLimiter, uploadImage('bukti'), qrisController.uploadProof);
+
+// @route   GET /payments/status/:jenis/:id
+// @desc    Keadaan pembayaran pesanan milik sendiri (iPaymu atau QRIS), untuk dipantau halaman bayar
+router.get('/status/:jenis/:id', verifyToken, statusLimiter, paymentController.getStatus);
 
 // @route   POST /payments/ipaymu/notify
 // @desc    Notifikasi pembayaran dari iPaymu

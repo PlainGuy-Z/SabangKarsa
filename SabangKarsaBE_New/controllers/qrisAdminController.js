@@ -1,17 +1,22 @@
 // Pengaturan QRIS, antrean verifikasi, dan keputusan admin.
 const { SETTINGS_ID, getSettings } = require("../utils/payment-method");
 const PengaturanPembayaran = require("../models/PengaturanPembayaran");
-const { TYPES, DETAILS, typeOf, slotTaken } = require("../utils/qris-orders");
+const { TYPES, DETAILS, WAITING, typeOf, slotTaken } = require("../utils/qris-orders");
 const { decodeQr, qrDataUrl } = require("../utils/qris-image");
 const { readQris, QrisError } = require("../utils/qris");
 const { flag, isOverbooked } = require("../utils/payment-status");
 const { QRIS_UPLOAD_MS } = require("../utils/booking");
 const { temporaryDocumentUrl } = require("../utils/documents");
 const { parsePaging, pageResult } = require("../utils/pagination");
+const { ownsBooking } = require("../utils/transactions");
 
 const MAX_REASON = 300;
-const WAITING = { metode_bayar: "qris", status_pembayaran: "pending", "qris.status": "menunggu" };
 const OUTCOMES = ["setujui", "tolak", "batalkan"];
+
+// Admin boleh memutuskan semuanya; seller hanya pesanan untuk layanannya (jawaban 404 agar
+// pesanan seller lain tidak ketahuan ada).
+const NOT_FOUND = { error: "Pesanan tidak ditemukan" };
+const mayAct = (req, type, id) => req.user.role === "admin" || ownsBooking(type, id, req.user.id);
 
 const fail = (res, err, context) => {
   console.error(`${context}:`, err.message);
@@ -126,6 +131,7 @@ exports.listWaiting = async (req, res) => {
 exports.openProof = async (req, res) => {
   try {
     const type = typeOf(req.params.jenis, req.params.id);
+    if (type && !(await mayAct(req, type, req.params.id))) return res.status(404).json(NOT_FOUND);
     const booking = type && (await type.Model.findById(req.params.id).select(DETAILS));
     const url = booking && temporaryDocumentUrl(booking.qris?.bukti_url);
     if (!url) return res.status(404).json({ error: "Bukti tidak ditemukan" });
@@ -166,6 +172,7 @@ exports.decide = async (req, res) => {
   }
 
   try {
+    if (!(await mayAct(req, type, id))) return res.status(404).json(NOT_FOUND);
     const now = new Date();
     const changes = changesFor(aksi, reason, now);
     Object.assign(changes.$set, { "qris.diputuskan_oleh": req.user.id, "qris.diputuskan_at": now });
@@ -174,7 +181,7 @@ exports.decide = async (req, res) => {
     if (!result.modifiedCount) {
       return res.status(409).json({ error: "Pesanan sudah berubah. Muat ulang daftarnya." });
     }
-    console.warn(`Bukti QRIS pesanan ${id}: ${aksi} oleh admin ${req.user.id}`);
+    console.warn(`Bukti QRIS pesanan ${id}: ${aksi} oleh ${req.user.role} ${req.user.id}`);
 
     if (aksi === "setujui") {
       const booking = await type.Model.findById(id);

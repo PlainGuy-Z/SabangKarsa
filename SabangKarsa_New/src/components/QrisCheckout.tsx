@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, CheckCircle2, Clock, Download, MessageCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaymentSuccess } from "@/components/PaymentSuccess";
+import { usePaymentStatus } from "@/hooks/usePaymentStatus";
 import { BUSINESS } from "@/data/business";
 import { HttpError } from "@/lib/http";
 import { fetchPayment, sendProof, shrinkImage, type OrderKind, type QrisPayment } from "@/lib/qris";
@@ -59,11 +61,27 @@ export function QrisCheckout({ jenis, id, inline = false }: { jenis: OrderKind; 
     queryKey: key,
     queryFn: ({ signal }) => fetchPayment(jenis, id, signal),
     retry: false,
-    // While an admin is checking the proof, the answer can change at any moment.
-    refetchInterval: (query) => (query.state.data?.keadaan === "menunggu" ? 30_000 : false),
   });
   const { data, error } = payment;
   const state = data?.keadaan;
+
+  // While someone is checking the proof the answer can change at any moment. Only the light status
+  // route is asked often; the full page is read again once that answer changes.
+  const live = usePaymentStatus(jenis, id, { enabled: state === "menunggu" });
+  const liveState = live.data?.keadaan;
+  useEffect(() => {
+    if (state === "menunggu" && liveState && liveState !== "menunggu") queryClient.invalidateQueries({ queryKey: key });
+    // `key` is rebuilt every render and only holds jenis and id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, liveState, queryClient, jenis, id]);
+
+  // Paid while the buyer was looking at this page: say so, then move on to My Orders.
+  const before = useRef(state);
+  const [justPaid, setJustPaid] = useState(false);
+  useEffect(() => {
+    if (before.current && before.current !== "lunas" && state === "lunas") setJustPaid(true);
+    before.current = state;
+  }, [state]);
 
   // The order lists show this state too.
   useEffect(() => {
@@ -110,7 +128,7 @@ export function QrisCheckout({ jenis, id, inline = false }: { jenis: OrderKind; 
         <p className="mt-1 break-all text-xs text-muted-foreground">ID {data.id}</p>
       </div>
 
-      <State payment={data} moment={moment} />
+      {justPaid && !inline ? <PaymentSuccess /> : <State payment={data} moment={moment} />}
 
       {data.qr && step === 1 && (
         <div className={`${box} text-center`}>

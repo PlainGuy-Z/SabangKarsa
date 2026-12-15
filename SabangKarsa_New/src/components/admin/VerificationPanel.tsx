@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SYNC_INTERVAL } from '@/lib/queryClient';
 import { useTranslation } from "react-i18next";
 import { DataTable } from '@/components/admin/DataTable';
 import { Badge, FilterBar, Person } from '@/components/admin/ui';
@@ -35,6 +36,7 @@ export function VerificationPanel({ onNotice }: { onNotice: (notice: Notice) => 
     queryKey: ['admin', 'verifications', query],
     queryFn: ({ signal }) => getJson<Paged<VerificationRequest>>(`admin/verifikasi?${query}`, signal),
     placeholderData: keepPreviousData,
+    refetchInterval: SYNC_INTERVAL,
   });
   const { data, isPending, error } = requests;
   useClampPage(requests, page, setPage);

@@ -1,5 +1,8 @@
 const ipaymu = require("../utils/ipaymu");
+const reconcile = require("../utils/reconcile");
 const { BOOKING_TYPES, sameSession, applyStatus } = require("../utils/payment-status");
+const { typeOf, stateOf } = require("../utils/qris-orders");
+const { holdSince } = require("../utils/booking");
 
 // Cari pesanan milik transaksi ini. Referensi dari iPaymu lebih dipercaya daripada
 // isi notifikasi; bila iPaymu tidak mengirimnya, ID sesi pesanan harus cocok.
@@ -51,5 +54,34 @@ exports.handleNotify = async (req, res) => {
   } catch (err) {
     console.error("Gagal memproses notifikasi iPaymu:", err.message);
     res.status(500).json({ error: "Gagal memproses notifikasi" });
+  }
+};
+
+// Status ringan untuk halaman bayar pembeli, dibaca berulang. Hanya pesanan milik sendiri.
+function ipaymuState(booking) {
+  if (booking.status_pembayaran === "paid") return "lunas";
+  if (booking.status_pembayaran !== "pending") return "dibatalkan";
+  return booking.createdAt >= holdSince() ? "menunggu_bayar" : "kedaluwarsa";
+}
+
+exports.getStatus = async (req, res) => {
+  const { jenis, id } = req.params;
+  const type = typeOf(jenis, id);
+  const notFound = () => res.status(404).json({ error: "Pesanan tidak ditemukan" });
+  if (!type) return notFound();
+  try {
+    const booking = await type.Model.findById(id);
+    if (!booking || String(booking.user?._id ?? booking.user) !== String(req.user.id)) return notFound();
+
+    const qris = booking.metode_bayar === "qris";
+    const keadaan = qris ? stateOf(booking) : ipaymuState(booking);
+    // Webhook yang terlambat tidak boleh membuat pembeli menunggu pencocokan berkala.
+    if (!qris && keadaan === "menunggu_bayar") reconcile.reconcileSoon();
+
+    res.set("Cache-Control", "no-store");
+    res.json({ jenis: type.kind, id: String(booking._id), metode: qris ? "qris" : "ipaymu", keadaan });
+  } catch (err) {
+    console.error("Gagal membaca status pembayaran:", err.message);
+    res.status(500).json({ error: "Gagal membaca status" });
   }
 };

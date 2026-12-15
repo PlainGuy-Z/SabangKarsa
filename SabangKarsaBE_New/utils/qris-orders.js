@@ -8,6 +8,9 @@ const TYPES = Object.fromEntries(Object.values(BOOKING_TYPES).map((type) => [typ
 // Kolom tersembunyi yang boleh dibaca pemiliknya dan admin.
 const DETAILS = "+qris.alasan_tolak +qris.nama_pengirim +qris.bukti_url";
 
+// Pesanan QRIS yang bukti bayarnya menunggu keputusan.
+const WAITING = { metode_bayar: "qris", status_pembayaran: "pending", "qris.status": "menunggu" };
+
 const typeOf = (jenis, id) => (Object.hasOwn(TYPES, jenis) && isObjectId(id) ? TYPES[jenis] : null);
 
 const uploadDeadline = (booking) =>
@@ -42,4 +45,4 @@ async function slotTaken({ Model, item, from, to, booking }) {
   return Boolean(place) && rooms > place.jumlahKamarTersedia;
 }
 
-module.exports = { TYPES, DETAILS, typeOf, uploadDeadline, stateOf, canUpload, slotTaken };
+module.exports = { TYPES, DETAILS, WAITING, typeOf, uploadDeadline, stateOf, canUpload, slotTaken };

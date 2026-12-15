@@ -8,6 +8,7 @@ import type { UserData } from '@/types/userData';
 import { useTranslation } from "react-i18next";
 import "../../../i18n/i18n";
 import { Pagination } from "@/components/Pagination";
+import { PaymentResult } from "@/components/PaymentResult";
 import { ORDER_STATUSES, useOrders } from "@/hooks/useOrders";
 import { QrisOrderLink, type QrisOrder } from "@/components/QrisOrderLink";
 import { formatDay, rupiah } from "@/lib/format";
@@ -144,6 +145,7 @@ export default function PesananPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
             <>
+              <PaymentResult />
               {/* Tab Navigation */}
               <div className="bg-card rounded-lg border border-border p-6">
                 <div className="flex items-center gap-3 mb-6">

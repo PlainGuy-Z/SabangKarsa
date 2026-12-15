@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SYNC_INTERVAL } from '@/lib/queryClient';
 import { useTranslation } from "react-i18next";
 import { Badge, FilterBar, Person, SearchField } from '@/components/admin/ui';
 import { DataTable } from '@/components/admin/DataTable';
@@ -32,6 +33,7 @@ export function UsersPanel({ onNotice }: { onNotice: (notice: Notice) => void })
     queryKey: ['admin', 'users', query],
     queryFn: ({ signal }) => getJson<Paged<AdminUser>>(`admin/users?${query}`, signal),
     placeholderData: keepPreviousData,
+    refetchInterval: SYNC_INTERVAL,
   });
   const { data, isPending, error } = users;
   useClampPage(users, page, setPage);

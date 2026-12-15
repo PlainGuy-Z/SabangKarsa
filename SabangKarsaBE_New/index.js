@@ -28,6 +28,7 @@ require("./config/passport");
 const utilsRoutes = require('./routes/utilsRoutes');
 const { handleError } = require('./utils/errors');
 const adminUserRoutes = require('./routes/adminUserRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
 
 
 // middleware
@@ -57,13 +58,14 @@ if (process.env.NODE_ENV !== 'production') {
 
 
 const rateLimit = require('express-rate-limit');
+const { skipGlobalLimit } = require('./middleware/security');
 
 // Rate limiter global: 500 request per 15 menit per IP
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
   message: { error: 'Terlalu banyak request, coba lagi nanti' },
-  skip: (req) => req.path === '/health',
+  skip: skipGlobalLimit,
 });
 
 // Semua alamat: rute juga tersedia tanpa awalan /api.
@@ -113,6 +115,8 @@ app.use('/api', utilsRoutes);
 app.use("/api/token", tokenRoutes);
 app.use("/token", tokenRoutes);
 
+app.use('/api/transaksi', transactionRoutes);
+app.use('/transaksi', transactionRoutes);
 app.use('/api/admin', adminUserRoutes);
 app.use('/admin', adminUserRoutes);
 

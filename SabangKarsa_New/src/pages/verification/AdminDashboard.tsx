@@ -7,6 +7,7 @@ import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { StatStrip } from '@/components/admin/StatsCard';
 import { PaymentsPanel } from '@/components/admin/PaymentsPanel';
+import { TransactionTable } from '@/components/admin/TransactionTable';
 import { QrisSettings } from '@/components/admin/QrisSettings';
 import { UsersPanel, type Notice } from '@/components/admin/UsersPanel';
 import { VerificationPanel } from '@/components/admin/VerificationPanel';
@@ -44,6 +45,7 @@ export default function AdminDashboard() {
   const headers: Record<string, { title: string; subtitle: string }> = {
     dashboard: { title: t("ad-header-t"), subtitle: t("ad-header-sub") },
     verifikasi: { title: t("ad-menu-verif"), subtitle: t("ad-verif-sub") },
+    transaksi: { title: t("tx-menu"), subtitle: t("tx-header-admin") },
     pembayaran: { title: t("ad-menu-payments"), subtitle: t("ad-payments-sub") },
     metode: { title: t("ad-menu-method"), subtitle: t("ad-method-sub") },
   };
@@ -90,9 +92,10 @@ export default function AdminDashboard() {
         <div className="flex-1 overflow-auto p-3 pb-24 sm:p-6 sm:pb-24">
           <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-7xl space-y-5">
             {tab === 'verifikasi' && <VerificationPanel onNotice={setNotice} />}
+            {tab === 'transaksi' && <TransactionTable scope="admin" />}
             {tab === 'pembayaran' && <PaymentsPanel />}
             {tab === 'metode' && <QrisSettings />}
-            {tab !== 'verifikasi' && tab !== 'pembayaran' && tab !== 'metode' && (
+            {tab !== 'verifikasi' && tab !== 'transaksi' && tab !== 'pembayaran' && tab !== 'metode' && (
               <>
                 <StatStrip
                   stats={[
