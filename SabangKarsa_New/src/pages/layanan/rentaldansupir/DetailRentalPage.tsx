@@ -4,11 +4,12 @@ import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import { useTranslation } from "react-i18next";
 import { NotFound } from "@/pages/NotFound";
+import { LoadFailed } from "@/pages/LoadFailed";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { readResponse } from "@/lib/http";
+import { isMissing, readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import { rupiah } from "@/lib/format";
@@ -33,7 +34,7 @@ interface Rental {
 
 export default function DetailRentalPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: rental = null, isPending: loading } = useQuery({
+  const { data: rental = null, isPending: loading, error: loadError, refetch, isFetching } = useQuery({
     queryKey: ["listing", "rental", id],
     queryFn: () => fetchListing(`rental/${id}`).then(readResponse<Rental>),
   });
@@ -48,6 +49,11 @@ export default function DetailRentalPage() {
     return (
       <Transition message={t("dr-loading")} onComplete={() => navigate(`/layanan/rental/${id}`)} />
     );
+  }
+
+  // Busy or offline is not "not found": the listing is still there, so offer to try again.
+  if (loadError && !isMissing(loadError)) {
+    return <LoadFailed onRetry={() => void refetch()} retrying={isFetching} />;
   }
 
   if (!rental || rental.error) {

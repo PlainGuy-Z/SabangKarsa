@@ -64,6 +64,16 @@ test('a read sends the session and turns a refusal into an error', async () => {
   await assert.rejects(getJson('admin/users'), error => error instanceof HttpError && error.status === 403 && error.message === 'Hanya admin');
 });
 
+test('only a 404 or a malformed id means a listing is missing; being busy or offline does not', () => {
+  const { isMissing, HttpError } = load('src/lib/http.ts');
+
+  assert.equal(isMissing(new HttpError(404, 'Tidak ditemukan')), true);
+  assert.equal(isMissing(new HttpError(400, 'ID tidak valid')), true);
+  for (const error of [new HttpError(429, 'Terlalu banyak'), new HttpError(500, 'x'), new HttpError(503, 'x'), new TypeError('Failed to fetch'), null]) {
+    assert.equal(isMissing(error), false, String(error));
+  }
+});
+
 test('signing out or in tells the data cache to forget the previous account', async () => {
   const storage = { getItem: () => null, setItem() {}, removeItem() {} };
   const { signOut, completeSignIn, onSessionChange } = load('src/lib/session.ts', {

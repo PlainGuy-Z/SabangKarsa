@@ -5,11 +5,12 @@ import { Navbar } from "@/components/layouts/navbar";
 import { Footer } from "@/components/layouts/footer";
 import { useTranslation } from "react-i18next";
 import { NotFound } from "@/pages/NotFound";
+import { LoadFailed } from "@/pages/LoadFailed";
 import { Transition } from "@/pages/TransitionPage";
 import type { UserData } from "@/types/userData";
 import "../../../i18n/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { readResponse } from "@/lib/http";
+import { isMissing, readResponse } from "@/lib/http";
 import { API_URL } from "@/lib/api";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
@@ -19,7 +20,7 @@ import "./PenginapanDetailPage.css";
 
 export default function PenginapanDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: penginapan = null, isPending: loading } = useQuery({
+  const { data: penginapan = null, isPending: loading, error: loadError, refetch, isFetching } = useQuery({
     queryKey: ["listing", "penginapan", id],
     queryFn: () => fetchListing(`penginapan/${id}`).then(readResponse<any>),
   });
@@ -75,6 +76,11 @@ export default function PenginapanDetailPage() {
     return (
       <Transition message={t("pd-loading")} onComplete={() => navigate(`/layanan/penginapan/${id}`)} />
     );
+  }
+
+  // Busy or offline is not "not found": the listing is still there, so offer to try again.
+  if (loadError && !isMissing(loadError)) {
+    return <LoadFailed onRetry={() => void refetch()} retrying={isFetching} />;
   }
 
   if (!penginapan || penginapan.error) {
