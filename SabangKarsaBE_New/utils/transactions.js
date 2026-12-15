@@ -1,6 +1,8 @@
 // Daftar transaksi: tiga koleksi pesanan digabung menjadi satu daftar.
 // Admin melihat semuanya; seller hanya pesanan untuk layanan yang ia sediakan.
-const mongoose = require("mongoose");
+const Penginapan = require("../models/Penginapan");
+const Rental = require("../models/Rental");
+const TourGuide = require("../models/TourGuide");
 const { BOOKING_TYPES } = require("./payment-status");
 const { WAITING, slotTaken } = require("./qris-orders");
 const { pageResult } = require("./pagination");
@@ -10,8 +12,9 @@ const STATUSES = ["paid", "pending", "failed", "cancelled"];
 const WAITING_FILTER = "menunggu"; // bukan status pesanan: bukti QRIS yang menunggu keputusan
 const METHODS = ["ipaymu", "qris"];
 
-// Model layanan (Penginapan, Rental, TourGuide) dibaca dari relasi pesanannya.
-const listingModel = ({ Model, item }) => mongoose.model(Model.schema.path(item).options.ref);
+// Model layanan untuk tiap jenis pesanan; dimuat langsung supaya tidak bergantung pada urutan muat model.
+const LISTINGS = { penginapan: Penginapan, rental: Rental, tourGuide: TourGuide };
+const listingModel = ({ kind }) => LISTINGS[kind];
 
 async function ownedListingIds(type, owner) {
   const listings = await listingModel(type).find({ penyedia: owner }).select("_id").lean();
