@@ -14,6 +14,7 @@ import { API_URL } from "@/lib/api";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import { rupiah } from "@/lib/format";
+import { useBookingClosed } from "@/hooks/usePaymentMethod";
 import "./PenginapanDetailPage.css";
 
 export default function PenginapanDetailPage() {
@@ -29,6 +30,7 @@ export default function PenginapanDetailPage() {
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
   const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
+  const bookingClosed = useBookingClosed();
   const isEn = i18n.language.toLowerCase().startsWith("en");
   const navigate = useNavigate();
 
@@ -247,8 +249,13 @@ export default function PenginapanDetailPage() {
                   </div>
                 </div>
 
+                {bookingClosed && (
+                  <p role="status" className="mb-2 text-sm font-medium text-amber-800 dark:text-amber-300">
+                    {t("bk-closed-title")}
+                  </p>
+                )}
                 <button
-                  disabled={(user.role !== "buyer" || penginapan.penyedia._id === user.id)}
+                  disabled={bookingClosed || user.role !== "buyer" || penginapan.penyedia._id === user.id}
                   className="pdp-book-btn"
                   onClick={() => window.location.href = `/penginapan/${id}/booking`}
                 >

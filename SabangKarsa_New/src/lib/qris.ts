@@ -32,6 +32,7 @@ export interface PaymentStatus {
 
 export interface QrisSettings {
   aktif: boolean;
+  pemesanan_ditutup: boolean;
   tersedia: boolean;
   merchant: string | null;
   qr: string | null;
@@ -51,7 +52,8 @@ const send = async <T>(path: string, method: string, body: FormData | object): P
   return readResponse<T>(response);
 };
 
-export const fetchMethod = (signal?: AbortSignal) => getJson<{ metode: "ipaymu" | "qris" }>("payments/metode", signal);
+export const fetchMethod = (signal?: AbortSignal) =>
+  getJson<{ metode: "ipaymu" | "qris"; pemesanan_ditutup: boolean }>("payments/metode", signal);
 
 export const fetchStatus = (jenis: string, id: string, signal?: AbortSignal) =>
   getJson<PaymentStatus>(`payments/status/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}`, signal);
@@ -68,6 +70,8 @@ export function sendProof(jenis: string, id: string, file: Blob, name: string) {
 
 export const fetchSettings = (signal?: AbortSignal) => getJson<QrisSettings>("admin/pembayaran/pengaturan", signal);
 export const setActive = (aktif: boolean) => send<QrisSettings>("admin/pembayaran/pengaturan", "PUT", { aktif });
+export const setBookingClosed = (closed: boolean) =>
+  send<QrisSettings>("admin/pembayaran/pengaturan", "PUT", { pemesanan_ditutup: closed });
 
 export function sendQrisImage(file: Blob, save: boolean) {
   const form = new FormData();

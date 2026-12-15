@@ -68,6 +68,13 @@ async function setup(t, seed = { penginapan: [booking()] }, settings = SETTINGS)
 }
 
 describe("halaman bayar", () => {
+  test("pesanan lama tetap bisa dibayar saat pemesanan ditutup", async (t) => {
+    const { view, upload } = await setup(t, undefined, { ...SETTINGS, pemesanan_ditutup: true });
+
+    assert.equal((await view()).status, 200);
+    assert.equal((await upload()).status, 200);
+  });
+
   test("pembeli melihat QR dengan nominal pesanannya sendiri", async (t) => {
     const { view } = await setup(t);
 
@@ -169,7 +176,7 @@ test("metode untuk pesanan baru mengikuti pengaturan, tanpa membocorkan isinya",
     const { store } = await setup(t, {}, settings);
     const call = await serve(t, "/p", paymentRoutes);
     const res = await call("GET", "/metode");
-    assert.deepEqual(res.body, { metode }, JSON.stringify(store.settings));
+    assert.deepEqual(res.body, { metode, pemesanan_ditutup: false }, JSON.stringify(store.settings));
   }
 });
 

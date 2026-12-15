@@ -14,6 +14,7 @@ import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { useBooking } from "@/hooks/useBooking";
 import { CheckoutSteps, QrisCheckout } from "@/components/QrisCheckout";
+import { BookingClosedNotice, BookingStatusLoading } from "@/components/BookingClosedNotice";
 import { useQrisCheckout } from "@/hooks/useQrisCheckout";
 import { rupiah } from "@/lib/format";
 
@@ -86,6 +87,10 @@ export default function BookingRentalPage() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         {checkout.orderId ? (
           <QrisCheckout jenis="rental" id={checkout.orderId} />
+        ) : checkout.checking ? (
+          <BookingStatusLoading />
+        ) : checkout.closed ? (
+          <BookingClosedNotice />
         ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
           {checkout.qrisActive && <CheckoutSteps current={0} />}

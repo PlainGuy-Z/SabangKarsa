@@ -71,6 +71,15 @@ test('the order reference iPaymu returns is read, and anything else is ignored',
   }
 });
 
+test('closing bookings sends only that switch, with the cookie, to the admin settings route', async () => {
+  const sent = [];
+  await load(sent).setBookingClosed(true);
+  assert.equal(sent[0].url, '/api/admin/pembayaran/pengaturan');
+  assert.equal(sent[0].method, 'PUT');
+  assert.equal(sent[0].credentials, 'include');
+  assert.deepEqual(JSON.parse(sent[0].body), { pemesanan_ditutup: true });
+});
+
 test('small images are sent untouched', async () => {
   const file = { size: 1000 };
   assert.equal(await load([]).shrinkImage(file), file);
