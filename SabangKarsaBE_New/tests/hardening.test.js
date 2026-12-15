@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { Readable, PassThrough } = require("node:stream");
 const express = require("express");
 const mongoose = require("mongoose");
-const { USER, tokenFor, serve } = require("./helpers");
+const { USER, tokenFor, serve, fakeSettings } = require("./helpers");
 const cloudinary = require("cloudinary").v2;
 
 const User = require("../models/User");
@@ -172,6 +172,7 @@ test("penangan error umum tidak membocorkan pesan, apa pun mode servernya", asyn
 });
 
 test("pesanan baru dibatasi per akun", async (t) => {
+  fakeSettings(t); // gerbang pemesanan membaca pengaturan
   const call = await serve(t, "/booking", require("../routes/bookingRentalRoutes"));
   const book = (id) => call("POST", "/", { token: tokenFor({ id }), body: {} });
   const spammer = "65f000000000000000000099";

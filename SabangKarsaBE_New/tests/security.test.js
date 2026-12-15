@@ -1,7 +1,7 @@
 // Setiap tes di sini mencoba satu serangan terhadap backend.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve, fakeAccount } = require("./helpers");
+const { USER, tokenFor, serve, fakeAccount, fakeSettings } = require("./helpers");
 
 const User = require("../models/User");
 const Booking = require("../models/Booking");
@@ -126,6 +126,7 @@ test("pembeli tidak bisa menghapus pesanan yang sudah lunas", async (t) => {
 });
 
 test("harga pesanan paket dihitung server, bukan dari pembeli", async (t) => {
+  fakeSettings(t); // gerbang pemesanan membaca pengaturan
   t.mock.method(PaketWisata, "findById", async () => ({ nama: "Snorkeling", hargaPerOrang: 150000, penyedia: OTHER }));
   const create = t.mock.method(BookingPaket, "create", async (doc) => doc);
   const call = await serve(t, "/booking", require("../routes/bookingPaketRoutes"));

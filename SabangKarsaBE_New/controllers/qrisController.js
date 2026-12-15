@@ -1,7 +1,7 @@
 // Halaman bayar QRIS milik pembeli dan unggah bukti transfer.
 const crypto = require("crypto");
 const proofStorage = require("../utils/proof-storage");
-const { getSettings, activeMethod } = require("../utils/payment-method");
+const { getSettings, methodOf, isClosed } = require("../utils/payment-method");
 const { TYPES, DETAILS, typeOf, uploadDeadline, stateOf, canUpload } = require("../utils/qris-orders");
 const { imageType, qrDataUrl } = require("../utils/qris-image");
 const { withAmount, QrisError } = require("../utils/qris");
@@ -58,11 +58,12 @@ function fail(res, err, context) {
   return res.status(500).json({ error: "Terjadi kesalahan pada server" });
 }
 
-// Metode untuk pesanan baru, supaya halaman pemesanan bisa menampilkan tahapannya.
+// Metode untuk pesanan baru dan apakah pemesanan sedang ditutup, untuk halaman layanan.
 exports.getMethod = async (req, res) => {
   try {
     res.set("Cache-Control", "no-store");
-    res.json({ metode: await activeMethod() });
+    const settings = await getSettings();
+    res.json({ metode: methodOf(settings), pemesanan_ditutup: isClosed(settings) });
   } catch (err) {
     fail(res, err, "Gagal membaca metode pembayaran");
   }

@@ -1,6 +1,6 @@
 const { test, beforeEach, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { USER, tokenFor, serve } = require("./helpers");
+const { USER, tokenFor, serve, fakeSettings } = require("./helpers");
 const jwt = require("jsonwebtoken");
 const nodemailer = require("nodemailer");
 
@@ -111,6 +111,7 @@ const account = (t, emailVerified) =>
   }));
 
 test("email belum diverifikasi tidak bisa memesan, tautan dikirim ulang tanpa membanjiri", async (t) => {
+  fakeSettings(t); // gerbang pemesanan membaca pengaturan
   const sent = fakeMail(t);
   account(t, false);
   const create = t.mock.method(BookingRental, "create", async () => ({}));
@@ -124,6 +125,7 @@ test("email belum diverifikasi tidak bisa memesan, tautan dikirim ulang tanpa me
 });
 
 test("akun lama dan akun terverifikasi tidak terhalang", async (t) => {
+  fakeSettings(t); // gerbang pemesanan membaca pengaturan
   fakeMail(t);
   const call = await serve(t, "/booking", require("../routes/bookingRentalRoutes"));
 
@@ -135,6 +137,7 @@ test("akun lama dan akun terverifikasi tidak terhalang", async (t) => {
 });
 
 test("tanpa pengaturan email, tidak ada yang diblokir", async (t) => {
+  fakeSettings(t); // gerbang pemesanan membaca pengaturan
   delete process.env.SMTP_PASS;
   const find = account(t, false);
   const call = await serve(t, "/booking", require("../routes/bookingRentalRoutes"));

@@ -12,6 +12,7 @@ const { verifyToken, verifyAdmin } = require("../middleware/auth");
 const { requireVerifiedEmail } = require("../utils/email-verification");
 const checkPayments = require("../middleware/checkPayments");
 const { bookingLimiter } = require("../middleware/security");
+const bookingOpen = require("../middleware/bookingOpen");
 const router = express.Router();
 
 /**
@@ -71,7 +72,7 @@ const router = express.Router();
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, bookingLimiter, requireVerifiedEmail, createBooking);
+router.post("/", verifyToken, bookingOpen, bookingLimiter, requireVerifiedEmail, createBooking);
 
 /**
  * @swagger

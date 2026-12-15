@@ -3,10 +3,11 @@ const { createBooking, getMyBookings, getAllBookings } = require("../controllers
 const { verifyToken, verifyAdmin } = require("../middleware/auth");
 const { requireVerifiedEmail } = require("../utils/email-verification");
 const { bookingLimiter } = require("../middleware/security");
+const bookingOpen = require("../middleware/bookingOpen");
 
 const router = express.Router();
 
-router.post("/", verifyToken, bookingLimiter, requireVerifiedEmail, createBooking);
+router.post("/", verifyToken, bookingOpen, bookingLimiter, requireVerifiedEmail, createBooking);
 router.get("/me", verifyToken, getMyBookings);
 router.get("/", verifyToken, verifyAdmin, getAllBookings); // bisa dibatasi hanya admin
 
