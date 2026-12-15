@@ -119,7 +119,7 @@ export function TransactionModal({ row, scope, kinds, statusText, onClose }: {
         <div className="text-2xl font-bold tabular-nums text-admin">{rupiah(row.total)}</div>
       </div>
       <Details items={items} />
-      {row.metode === "ipaymu" && row.status === "pending" && <p className="text-sm text-admin-muted">{t("tx-ipaymu-note")}</p>}
+      {row.metode === "ipaymu" && row.status === "pending" && !row.expired && <p className="text-sm text-admin-muted">{t("tx-ipaymu-note")}</p>}
       {qris?.nama_pengirim && (
         <a href={proofUrl({ jenis: row.kind, id: row.id })} target="_blank" rel="noreferrer" className="ring-admin flex items-center justify-center gap-2 rounded-lg border border-admin bg-admin px-3 py-2 text-sm font-semibold text-admin-accent hover:bg-admin-accent-soft">
           <FileImage className="h-4 w-4" />
