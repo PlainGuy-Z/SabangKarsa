@@ -51,7 +51,8 @@ const send = async <T>(path: string, method: string, body: FormData | object): P
   return readResponse<T>(response);
 };
 
-export const fetchMethod = (signal?: AbortSignal) => getJson<{ metode: "ipaymu" | "qris" }>("payments/metode", signal);
+export const fetchMethod = (signal?: AbortSignal) =>
+  getJson<{ metode: "ipaymu" | "qris"; pemesanan_ditutup: boolean }>("payments/metode", signal);
 
 export const fetchStatus = (jenis: string, id: string, signal?: AbortSignal) =>
   getJson<PaymentStatus>(`payments/status/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}`, signal);

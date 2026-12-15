@@ -806,6 +806,8 @@ i18n.use(initReactI18next).init({
                 "pd-no-phone": "Phone number not available",
                 "pd-no-email": "Email not available",
                 "pd-book-btn": "Book Now",
+                "bk-closed-title": "Bookings are closed for now.",
+                "bk-closed-sub": "You can still browse the listings. Orders you already placed can still be paid.",
                 "pd-loc": "Location",
                 "pd-no-loc": "Map location not available",
 
@@ -1815,6 +1817,8 @@ i18n.use(initReactI18next).init({
                 "pd-no-phone": "Nomor telepon tidak tersedia",
                 "pd-no-email": "Email tidak tersedia",
                 "pd-book-btn": "Pesan Sekarang",
+                "bk-closed-title": "Pemesanan belum dibuka untuk sementara.",
+                "bk-closed-sub": "Kamu tetap bisa melihat-lihat layanan. Pesanan yang sudah dibuat tetap bisa dibayar.",
                 "pd-loc": "Lokasi",
                 "pd-no-loc": "Lokasi maps belum tersedia",
 

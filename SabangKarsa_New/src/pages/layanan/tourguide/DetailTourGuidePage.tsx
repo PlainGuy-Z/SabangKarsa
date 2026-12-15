@@ -12,6 +12,7 @@ import { readResponse } from "@/lib/http";
 import { fetchListing } from "@/lib/listing";
 import { isSignedIn } from "@/lib/session";
 import { rupiah } from "@/lib/format";
+import { useBookingClosed } from "@/hooks/usePaymentMethod";
 import "./DetailTourGuidePage.css";
 
 interface TourGuide {
@@ -40,6 +41,7 @@ export default function DetailTourGuidePage() {
   const user = JSON.parse(localStorage.getItem("user") || "{}") as UserData;
   const signedIn = isSignedIn();
   const { t, i18n } = useTranslation();
+  const bookingClosed = useBookingClosed();
   const isEn = i18n.language.toLowerCase().startsWith("en");
 
   if (loading) {
@@ -145,8 +147,13 @@ export default function DetailTourGuidePage() {
                   </div>
                 </div>
 
+                {bookingClosed && (
+                  <p role="status" className="mb-2 text-sm font-medium text-amber-800 dark:text-amber-300">
+                    {t("bk-closed-title")}
+                  </p>
+                )}
                 <button
-                  disabled={(user.role !== "buyer" || guide.penyedia._id === user.id)}
+                  disabled={bookingClosed || user.role !== "buyer" || guide.penyedia._id === user.id}
                   className="tdp-book-btn"
                   onClick={() => navigate(`/tourguide/${guide._id}/booking`)}
                 >
