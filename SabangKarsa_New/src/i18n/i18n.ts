@@ -1015,6 +1015,10 @@ i18n.use(initReactI18next).init({
                 "vs-home-btn": "Home",
                 "vs-home-msg": "You will be redirected to the home page in 10 seconds",
 
+                "lf-title": "Couldn't Load",
+                "lf-message": "This data can't be loaded right now. Please try again in a moment.",
+                "lf-retry": "Try again",
+                "lf-retrying": "Loading...",
                 "nf-page": "Page",
                 "nf-not-found": "Not Found",
                 "nf-massage": "We apologize, the page is not available on the SabangKarsa platform",
@@ -2033,6 +2037,10 @@ i18n.use(initReactI18next).init({
                 "vs-home-btn": "Beranda",
                 "vs-home-msg": "Anda akan dialihkan ke beranda dalam 10 detik",
 
+                "lf-title": "Gagal Memuat",
+                "lf-message": "Data belum bisa dimuat. Coba lagi sebentar lagi.",
+                "lf-retry": "Coba lagi",
+                "lf-retrying": "Memuat...",
                 "nf-page": "Halaman",
                 "nf-not-found": "Tidak Ditemukan",
                 "nf-massage": "Mohon maaf, halaman tersebut tidak tersedia di platform SabangKarsa",

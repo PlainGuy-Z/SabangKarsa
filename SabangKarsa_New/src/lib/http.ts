@@ -19,6 +19,11 @@ export async function readResponse<T>(response: Response): Promise<T> {
   return data as T;
 }
 
+// Only the server saying "no such thing" means missing. Being rate limited (429), a server error or
+// no connection means "try again", not "it is gone".
+export const isMissing = (error: unknown): boolean =>
+  error instanceof HttpError && (error.status === 404 || error.status === 400);
+
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return readResponse<T>(await fetch(`${API_URL}/${path}`, { credentials: "include", signal }));
 }
