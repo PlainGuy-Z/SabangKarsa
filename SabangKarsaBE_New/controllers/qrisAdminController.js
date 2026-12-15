@@ -31,6 +31,7 @@ exports.countWaiting = async () => {
 async function settingsView(settings) {
   return {
     aktif: Boolean(settings?.qris_aktif),
+    pemesanan_ditutup: Boolean(settings?.pemesanan_ditutup),
     tersedia: Boolean(settings?.qris_payload),
     merchant: settings?.qris_merchant || null,
     qr: settings?.qris_payload ? await qrDataUrl(settings.qris_payload) : null,
@@ -53,15 +54,23 @@ exports.showSettings = async (req, res) => {
   }
 };
 
+// Saklar QRIS (aktif) dan saklar pemesanan (pemesanan_ditutup); salah satu atau keduanya.
 exports.setActive = async (req, res) => {
-  const aktif = req.body?.aktif;
-  if (typeof aktif !== "boolean") return res.status(400).json({ error: "Data tidak valid" });
+  const { aktif, pemesanan_ditutup: ditutup } = req.body || {};
+  const sent = [aktif, ditutup].filter((value) => value !== undefined);
+  if (!sent.length || sent.some((value) => typeof value !== "boolean")) {
+    return res.status(400).json({ error: "Data tidak valid" });
+  }
   try {
     if (aktif && !(await getSettings())?.qris_payload) {
       return res.status(409).json({ error: "Unggah gambar QRIS dulu sebelum menyalakan" });
     }
-    const settings = await save(req, { qris_aktif: aktif });
-    console.warn(`QRIS ${aktif ? "dinyalakan" : "dimatikan"} oleh admin ${req.user.id}`);
+    const changes = {};
+    if (aktif !== undefined) changes.qris_aktif = aktif;
+    if (ditutup !== undefined) changes.pemesanan_ditutup = ditutup;
+    const settings = await save(req, changes);
+    if (aktif !== undefined) console.warn(`QRIS ${aktif ? "dinyalakan" : "dimatikan"} oleh admin ${req.user.id}`);
+    if (ditutup !== undefined) console.warn(`Pemesanan ${ditutup ? "ditutup" : "dibuka"} oleh admin ${req.user.id}`);
     res.json(await settingsView(settings));
   } catch (err) {
     fail(res, err, "Gagal mengubah pengaturan pembayaran");

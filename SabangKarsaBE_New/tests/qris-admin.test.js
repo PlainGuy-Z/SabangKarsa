@@ -116,6 +116,39 @@ describe("pengaturan", () => {
     assert.deepEqual(store.settings, old);
   });
 
+  test("pemesanan bawaannya terbuka dan bisa ditutup tanpa gambar QRIS", async (t) => {
+    const { call, token, store } = await setup(t);
+    assert.equal((await call("GET", "/pembayaran/pengaturan", { token })).body.pemesanan_ditutup, false);
+
+    const res = await call("PUT", "/pembayaran/pengaturan", { token, body: { pemesanan_ditutup: true } });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.pemesanan_ditutup, true);
+    assert.equal(store.settings.pemesanan_ditutup, true);
+    assert.equal(store.settings.qris_aktif, undefined); // QRIS tidak tersentuh
+
+    await call("PUT", "/pembayaran/pengaturan", { token, body: { pemesanan_ditutup: false } });
+    assert.equal(store.settings.pemesanan_ditutup, false);
+  });
+
+  test("pemesanan_ditutup yang bukan boolean ditolak, body kosong ditolak", async (t) => {
+    const { call, token, store } = await setup(t);
+    for (const pemesanan_ditutup of ["true", 1, null]) {
+      assert.equal((await call("PUT", "/pembayaran/pengaturan", { token, body: { pemesanan_ditutup } })).status, 400);
+    }
+    assert.equal((await call("PUT", "/pembayaran/pengaturan", { token, body: {} })).status, 400);
+    assert.equal(store.settings, null);
+  });
+
+  test("menyalakan QRIS tanpa gambar gagal 409 dan tidak ikut menutup pemesanan", async (t) => {
+    const { call, token, store } = await setup(t);
+
+    const res = await call("PUT", "/pembayaran/pengaturan", { token, body: { aktif: true, pemesanan_ditutup: true } });
+
+    assert.equal(res.status, 409);
+    assert.equal(store.settings, null);
+  });
+
   test("nilai aktif yang bukan boolean ditolak", async (t) => {
     const { call, token } = await setup(t, undefined, { qris_payload: payload() });
     for (const aktif of ["true", 1, null, undefined]) {
