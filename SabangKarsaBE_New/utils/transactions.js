@@ -38,7 +38,9 @@ function filterFor(type, { status, metode }, listingIds) {
   // "pending" hanya yang masih ditunggu; yang sudah lewat batas bayar masuk "kedaluwarsa".
   // Keduanya memakai aturan yang sama dengan penahan tanggal, jadi tidak ada pesanan yang jatuh di antaranya.
   else if (status === "pending") filter.$or = pendingHoldClauses();
-  else if (status === EXPIRED_FILTER) Object.assign(filter, { status_pembayaran: "pending", $nor: pendingHoldClauses() });
+  // Pesanan lama bisa tidak punya kolom status sama sekali; Mongoose membacanya sebagai "pending",
+  // jadi di sini ikut dihitung supaya semua saringan menjumlah ke total.
+  else if (status === EXPIRED_FILTER) Object.assign(filter, { status_pembayaran: { $in: ["pending", null] }, $nor: pendingHoldClauses() });
   else if (STATUSES.includes(status)) filter.status_pembayaran = status;
   if (metode === "qris") filter.metode_bayar = "qris";
   if (metode === "ipaymu") filter.metode_bayar = { $ne: "qris" }; // pesanan lama tidak punya kolomnya
@@ -49,7 +51,7 @@ function filterFor(type, { status, metode }, listingIds) {
 // Masih pending tetapi sudah lewat batas bayar: iPaymu setelah PAYMENT_EXPIRY_HOURS, QRIS setelah
 // 24 jam tanpa bukti atau setelah batas unggah ulang. Bukti yang sedang diperiksa tidak pernah kedaluwarsa.
 function isExpired(booking, qris) {
-  if (booking.status_pembayaran !== "pending") return false;
+  if ((booking.status_pembayaran ?? "pending") !== "pending") return false;
   if (!booking.createdAt) return true;
   return qris ? stateOf(booking) === "kedaluwarsa" : booking.createdAt < holdSince();
 }
@@ -75,7 +77,7 @@ async function rowOf(type, booking, admin) {
     total: booking[type.totalKey],
     from: booking[type.from],
     to: booking[type.to],
-    status: booking.status_pembayaran,
+    status: booking.status_pembayaran ?? "pending",
     expired: isExpired(booking, qris),
     metode: qris ? "qris" : "ipaymu",
     createdAt: booking.createdAt,
