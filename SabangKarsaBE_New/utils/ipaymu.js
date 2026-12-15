@@ -44,8 +44,9 @@ async function createPayment({ referenceId, product, description, amount, buyerN
     qty: ["1"],
     price: [String(amount)],
     description: [description],
-    returnUrl: `${frontend}/pesanan?payment=success`,
-    cancelUrl: `${frontend}/pesanan?payment=failed`,
+    // Memuat pesanannya, supaya halaman tujuan bisa menunggu statusnya berubah menjadi lunas.
+    returnUrl: `${frontend}/pesanan?payment=success&pesanan=${encodeURIComponent(referenceId)}`,
+    cancelUrl: `${frontend}/pesanan?payment=failed&pesanan=${encodeURIComponent(referenceId)}`,
     notifyUrl: process.env.IPAYMU_NOTIFY_URL,
     referenceId,
     buyerName,

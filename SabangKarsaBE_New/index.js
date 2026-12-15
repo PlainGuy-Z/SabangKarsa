@@ -58,13 +58,14 @@ if (process.env.NODE_ENV !== 'production') {
 
 
 const rateLimit = require('express-rate-limit');
+const { skipGlobalLimit } = require('./middleware/security');
 
 // Rate limiter global: 500 request per 15 menit per IP
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
   message: { error: 'Terlalu banyak request, coba lagi nanti' },
-  skip: (req) => req.path === '/health',
+  skip: skipGlobalLimit,
 });
 
 // Semua alamat: rute juga tersedia tanpa awalan /api.

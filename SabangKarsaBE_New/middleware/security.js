@@ -55,6 +55,17 @@ const proofLimiter = rateLimit({
   message: { error: "Terlalu banyak unggahan. Coba lagi dalam satu jam." },
 });
 
+// Polling status pembayaran oleh halaman bayar: wajar berkali-kali per menit, tetapi dibatasi per akun.
+// Tidak dihitung pembatas global karena di belakang proxy banyak pembeli terlihat satu IP.
+const statusLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => String(req.user.id),
+  message: { error: "Terlalu sering memeriksa status. Coba lagi sebentar." },
+});
+
+const skipGlobalLimit = (req) => req.path === "/health" || /^\/(api\/)?payments\/status\//.test(req.path);
+
 const phoneCheckLimiter = attemptLimiter(30, (req) => ipKeyGenerator(req.ip), { skipSuccessfulRequests: false });
 
-module.exports = { isAllowedOrigin, loginLimiters, registerLimiter, bookingLimiter, proofLimiter, phoneCheckLimiter };
+module.exports = { isAllowedOrigin, loginLimiters, registerLimiter, bookingLimiter, proofLimiter, statusLimiter, skipGlobalLimit, phoneCheckLimiter };
