@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SYNC_INTERVAL } from '@/lib/queryClient';
 import { motion } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import { SellerSidebar } from '../../../components/dashboardseller/SellerSidebar';
@@ -83,6 +84,7 @@ export default function DashboardPage() {
       queryKey: ['services', path, 'count'],
       queryFn: () => readServices(path, { page: 1, limit: 1 }),
       enabled: !currentForm && currentTab === 'dashboard',
+      refetchInterval: SYNC_INTERVAL,
     })),
   });
 
@@ -90,6 +92,7 @@ export default function DashboardPage() {
     queryKey: ['services', serviceTab?.path, page, limit, filters],
     queryFn: () => readServices(serviceTab!.path, { page, limit, ...filters }),
     enabled: !!serviceTab,
+    refetchInterval: SYNC_INTERVAL,
     // Hanya halaman dari tab yang sama yang boleh ditahan sambil menunggu.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === serviceTab?.path ? keepPreviousData(previous) : undefined,

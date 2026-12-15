@@ -38,11 +38,37 @@ test('a proof is sent with the cookie, the sender name and nothing about the pri
   assert.deepEqual([...request.body.keys()].sort(), ['bukti', 'nama_pengirim']);
 });
 
-test('an admin decision carries the upload time it was made on', async () => {
+test('a decision carries the upload time it was made on and goes through the route admin and sellers share', async () => {
   const sent = [];
   await load(sent).decide({ jenis: 'penginapan', id: 'a1', diunggah_at: '2027-01-01T00:00:00.000Z', total: 5 }, 'setujui');
-  assert.equal(sent[0].url, '/api/admin/pembayaran/qris/penginapan/a1');
+  assert.equal(sent[0].url, '/api/transaksi/qris/penginapan/a1');
+  assert.equal(sent[0].method, 'PUT');
+  assert.equal(sent[0].credentials, 'include');
   assert.deepEqual(JSON.parse(sent[0].body), { aksi: 'setujui', diunggah_at: '2027-01-01T00:00:00.000Z' });
+});
+
+test('a rejection or cancellation sends its reason; the proof opens through the shared route', async () => {
+  const sent = [];
+  const { decide, proofUrl } = load(sent);
+  await decide({ jenis: 'rental', id: 'b2', diunggah_at: 'x' }, 'tolak', 'Nominal kurang');
+  assert.deepEqual(JSON.parse(sent[0].body), { aksi: 'tolak', alasan: 'Nominal kurang', diunggah_at: 'x' });
+  assert.equal(proofUrl({ jenis: 'tourGuide', id: 'c3' }), '/api/transaksi/qris/tourGuide/c3/bukti');
+});
+
+test('the payment status is read from the light route, with the ids escaped', async () => {
+  assert.equal(await load([]).fetchStatus('penginapan', 'a1'), 'payments/status/penginapan/a1');
+  assert.equal(await load([]).fetchStatus('a/b', '../x'), 'payments/status/a%2Fb/..%2Fx');
+});
+
+test('the order reference iPaymu returns is read, and anything else is ignored', () => {
+  const { parseOrderReference } = load([]);
+  const id = '65f0000000000000000000c1';
+  assert.deepEqual({ ...parseOrderReference(`PNG-${id}`) }, { jenis: 'penginapan', id });
+  assert.deepEqual({ ...parseOrderReference(`rnt-${id.toUpperCase()}`) }, { jenis: 'rental', id });
+  assert.deepEqual({ ...parseOrderReference(`TG-${id}`) }, { jenis: 'tourGuide', id });
+  for (const bad of [null, '', 'PNG-1', `XYZ-${id}`, `PNG-${id}x`, `../PNG-${id}`, `PNG-${id}/../..`]) {
+    assert.equal(parseOrderReference(bad), null, String(bad));
+  }
 });
 
 test('small images are sent untouched', async () => {
@@ -147,7 +173,8 @@ test('unfinished QRIS orders are paid inside their card', () => {
 test('every QRIS text exists in both languages', () => {
   const files = [
     'src/components/QrisCheckout.tsx', 'src/pages/layanan/pemesanan/PesananPage.tsx', 'src/components/QrisOrderLink.tsx',
-    'src/components/admin/PaymentsPanel.tsx', 'src/components/admin/QrisQueue.tsx', 'src/components/admin/QrisSettings.tsx',
+    'src/components/admin/PaymentsPanel.tsx', 'src/components/admin/TransactionModal.tsx', 'src/components/admin/QrisSettings.tsx',
+    'src/components/PaymentSuccess.tsx',
   ];
   const texts = read('src/i18n/i18n.ts');
   const keys = new Set(files.flatMap(file => read(file).match(/"qr-[a-z-]+"/g) || []));

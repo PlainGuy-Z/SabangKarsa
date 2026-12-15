@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { SYNC_INTERVAL } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/admin/DataTable";
 import { TransactionModal } from "@/components/admin/TransactionModal";
@@ -27,7 +28,7 @@ export function TransactionTable({ scope }: { scope: TransactionScope }) {
     queryKey: ["transactions", scope, page, limit, filters],
     queryFn: ({ signal }) => fetchTransactions(scope, page, limit, filters, signal),
     placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    refetchInterval: SYNC_INTERVAL,
   });
   const { data, isPending, error } = list;
   useClampPage(list, page, setPage);

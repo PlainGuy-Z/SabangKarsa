@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SYNC_INTERVAL } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/admin/DataTable";
@@ -24,6 +25,7 @@ export function FlaggedPayments() {
     queryKey: ["admin", "flagged", page, limit, kind],
     queryFn: () => fetchFlagged(page, limit, kind),
     placeholderData: keepPreviousData,
+    refetchInterval: SYNC_INTERVAL,
   });
   const { data, isPending, error } = flagged;
   useClampPage(flagged, page, setPage);

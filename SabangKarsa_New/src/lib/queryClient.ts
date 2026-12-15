@@ -2,6 +2,9 @@ import { QueryClient } from "@tanstack/react-query";
 import { HttpError } from "./http";
 import { onSessionChange } from "./session";
 
+// How often dashboards read their data again by themselves, while the tab is in view.
+export const SYNC_INTERVAL = 60_000;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

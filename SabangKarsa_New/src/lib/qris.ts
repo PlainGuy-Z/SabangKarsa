@@ -20,6 +20,16 @@ export interface QrisPayment {
   merchant: string | null;
 }
 
+// What the payment page watches. iPaymu orders add "menunggu_bayar": waiting for the buyer's money.
+export type WatchedState = PaymentState | "menunggu_bayar";
+
+export interface PaymentStatus {
+  jenis: OrderKind;
+  id: string;
+  metode: "ipaymu" | "qris";
+  keadaan: WatchedState;
+}
+
 export interface QrisSettings {
   aktif: boolean;
   tersedia: boolean;
@@ -42,6 +52,9 @@ const send = async <T>(path: string, method: string, body: FormData | object): P
 };
 
 export const fetchMethod = (signal?: AbortSignal) => getJson<{ metode: "ipaymu" | "qris" }>("payments/metode", signal);
+
+export const fetchStatus = (jenis: string, id: string, signal?: AbortSignal) =>
+  getJson<PaymentStatus>(`payments/status/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}`, signal);
 
 export const fetchPayment = (jenis: string, id: string, signal?: AbortSignal) =>
   getJson<QrisPayment>(`payments/qris/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}`, signal);
@@ -100,4 +113,23 @@ export async function shrinkImage(file: File): Promise<Blob> {
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
   return blob ?? file;
+}
+
+const REFERENCE_KINDS: Record<string, OrderKind> = { PNG: "penginapan", RNT: "rental", TG: "tourGuide" };
+
+// iPaymu sends the buyer back with the order's reference, for example PNG-<id>.
+export function parseOrderReference(value: string | null): { jenis: OrderKind; id: string } | null {
+  const match = /^(PNG|RNT|TG)-([0-9a-f]{24})$/i.exec(value ?? "");
+  return match ? { jenis: REFERENCE_KINDS[match[1].toUpperCase()], id: match[2].toLowerCase() } : null;
+}
+
+export const POLL_FAST_MS = 5_000;
+// After a failed read (for example the host answering 429) ask less often instead of piling on.
+export const POLL_SLOW_MS = 15_000;
+
+// How long to wait before asking about a payment again; false once the answer is final.
+export function pollDelay({ failed, state, expired }: { failed: boolean; state?: WatchedState; expired?: boolean }): number | false {
+  if (expired) return false;
+  if (failed) return POLL_SLOW_MS;
+  return !state || state === "menunggu" || state === "menunggu_bayar" ? POLL_FAST_MS : false;
 }

@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { SYNC_INTERVAL } from "@/lib/queryClient";
 import { useClampPage, useListParams } from "@/hooks/useListParams";
 import { getJson, toQuery } from "@/lib/http";
 import type { Paged } from "@/lib/pagination";
@@ -20,6 +21,7 @@ export function useOrders(scope: "buyer" | "seller", paths: Record<OrderTab, str
     queryKey: ["orders", scope, activeTab, query],
     queryFn: ({ signal }) => getJson<Paged<unknown>>(`${paths[activeTab]}?${query}`, signal),
     enabled,
+    refetchInterval: SYNC_INTERVAL,
     // Rows from another tab have a different shape, so only the same tab is kept while waiting.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === activeTab ? keepPreviousData(previous) : undefined,

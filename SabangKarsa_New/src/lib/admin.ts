@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./http";
+import { SYNC_INTERVAL } from "./queryClient";
 
 export type VerificationStatus = "pending" | "approved" | "rejected";
 
@@ -37,6 +38,7 @@ export const useAdminSummary = () =>
   useQuery({
     queryKey: ["admin", "summary"],
     queryFn: ({ signal }) => getJson<AdminSummary>("admin/summary", signal),
+    refetchInterval: SYNC_INTERVAL,
   });
 
 export const VERIFICATION_LABELS = {

@@ -34,12 +34,13 @@ test('admin screens keep to one palette: teal, amber for waiting, red for proble
 
 test('admin lists stay short: contact details live in one shared detail modal', () => {
   const read = name => fs.readFileSync(path.join(root, `src/components/admin/${name}.tsx`), 'utf8');
-  for (const name of ['QrisQueue', 'FlaggedPayments', 'UsersPanel', 'VerificationPanel']) {
+  for (const name of ['TransactionTable', 'FlaggedPayments', 'UsersPanel', 'VerificationPanel']) {
     const file = read(name);
     assert.match(file, /<DataTable/, `${name} uses the shared table`);
     const columns = file.slice(file.indexOf('columns={['), file.indexOf(']}', file.indexOf('columns={[')));
     assert.doesNotMatch(columns, /email|no_hp|phone|telepon|alamat/, name);
   }
   assert.match(read('DataTable'), /<DetailButton/);
-  for (const name of ['QrisQueue', 'FlaggedPayments', 'UserDetailModal']) assert.match(read(name), /<Modal/, name);
+  for (const name of ['TransactionModal', 'FlaggedPayments', 'UserDetailModal']) assert.match(read(name), /<Modal/, name);
+  assert.match(read('TransactionTable'), /<TransactionModal/);
 });
