@@ -69,8 +69,8 @@ function fakeListings(t) {
   t.mock.method(Penginapan, "findById", async () => ({ jumlahKamarTersedia: 1 }));
 }
 
-async function setup(t, role = "seller") {
-  const store = fakeOrders(t, seed());
+async function setup(t, role = "seller", data = seed()) {
+  const store = fakeOrders(t, data);
   fakeListings(t);
   fakeAccount(t, role);
   const call = await serve(t, "/x", express.Router().use("/admin", adminRoutes).use("/transaksi", transactionRoutes));
@@ -183,5 +183,100 @@ describe("saringan dan halaman", () => {
     const res = await call("GET", "/admin/transaksi", { token: tokenFor({ id: ADMIN, role: "admin" }) });
     assert.equal(res.body.page, 1);
     assert.equal(res.body.limit, 10);
+  });
+});
+
+// Pesanan yang lewat batas bayar tidak lagi ditunggu: iPaymu setelah PAYMENT_EXPIRY_HOURS (2 jam),
+// QRIS 24 jam tanpa bukti atau setelah batas unggah ulang. Yang lunas, batal, gagal, atau
+// sedang diperiksa tidak pernah kedaluwarsa, setua apa pun.
+const X = {
+  ipaymuNew: "65f0000000000000000000e1",
+  ipaymuOld: "65f0000000000000000000e2",
+  qrisNew: "65f0000000000000000000e3",
+  qrisOld: "65f0000000000000000000e4",
+  rejectedLate: "65f0000000000000000000e5",
+  rejectedSoon: "65f0000000000000000000e6",
+  waitingOld: "65f0000000000000000000e7",
+  paidOld: "65f0000000000000000000e8",
+  cancelledOld: "65f0000000000000000000e9",
+  failedOld: "65f0000000000000000000ea",
+};
+const qris = (hours, qrisField) => ({ metode_bayar: "qris", ...(qrisField && { qris: qrisField }), createdAt: ago(hours) });
+const expirySeed = () => ({
+  penginapan: [
+    stay(X.ipaymuNew, ago(0.5)),
+    stay(X.ipaymuOld, ago(5)),
+    stay(X.qrisNew, ago(2), qris(2)),
+    stay(X.qrisOld, ago(30), qris(30)),
+    stay(X.rejectedLate, ago(40), qris(40, { status: "ditolak", batas_unggah_ulang: ago(1) })),
+    stay(X.rejectedSoon, ago(40), qris(40, { status: "ditolak", batas_unggah_ulang: ago(-5) })),
+    stay(X.waitingOld, ago(100), qris(100, { status: "menunggu", diunggah_at: UPLOADED, nama_pengirim: "Budi" })),
+    stay(X.paidOld, ago(500), { status_pembayaran: "paid" }),
+    stay(X.cancelledOld, ago(500), { status_pembayaran: "cancelled" }),
+    stay(X.failedOld, ago(500), { status_pembayaran: "failed" }),
+  ],
+  rental: [],
+  tourGuide: [],
+});
+const sorted = (list) => [...list].sort();
+
+describe("kedaluwarsa", () => {
+  test("tiap baris membawa tanda kedaluwarsa menurut metodenya", async (t) => {
+    const { call } = await setup(t, "admin", expirySeed());
+    const res = await all(call, tokenFor({ id: ADMIN, role: "admin" }), "");
+    const flag = Object.fromEntries(res.body.data.map((row) => [row.id, row.expired]));
+
+    assert.deepEqual(flag, {
+      [X.ipaymuNew]: false,
+      [X.ipaymuOld]: true,
+      [X.qrisNew]: false,
+      [X.qrisOld]: true,
+      [X.rejectedLate]: true,
+      [X.rejectedSoon]: false,
+      [X.waitingOld]: false, // bukti yang sedang diperiksa masih ditunggu, setua apa pun
+      [X.paidOld]: false,
+      [X.cancelledOld]: false,
+      [X.failedOld]: false,
+    });
+  });
+
+  test("saringan 'pending' hanya yang masih ditunggu, 'kedaluwarsa' hanya yang sudah lewat", async (t) => {
+    const { call } = await setup(t, "admin", expirySeed());
+    const token = tokenFor({ id: ADMIN, role: "admin" });
+
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=pending"))), sorted([X.ipaymuNew, X.qrisNew, X.rejectedSoon, X.waitingOld]));
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate]));
+    assert.deepEqual(ids(await all(call, token, "&status=paid")), [X.paidOld]);
+    assert.deepEqual(ids(await all(call, token, "&status=cancelled")), [X.cancelledOld]);
+    assert.deepEqual(ids(await all(call, token, "&status=failed")), [X.failedOld]);
+    assert.deepEqual(ids(await all(call, token, "&status=menunggu")), [X.waitingOld]);
+  });
+
+  test("saringan digabung dengan metode dan jenis, dan semua pesanan tetap muncul tanpa saringan", async (t) => {
+    const { call } = await setup(t, "admin", expirySeed());
+    const token = tokenFor({ id: ADMIN, role: "admin" });
+
+    assert.deepEqual(sorted(ids(await all(call, token, "&status=kedaluwarsa&metode=qris"))), sorted([X.qrisOld, X.rejectedLate]));
+    assert.deepEqual(ids(await all(call, token, "&status=kedaluwarsa&metode=ipaymu")), [X.ipaymuOld]);
+    assert.deepEqual(ids(await all(call, token, "&status=kedaluwarsa&kind=rental")), []);
+    assert.equal((await all(call, token, "")).body.total, 10);
+    // jumlah per saringan menjumlah ke total: tidak ada pesanan yang hilang atau ganda
+    const parts = await Promise.all(["pending", "kedaluwarsa", "paid", "cancelled", "failed"].map((s) => all(call, token, `&status=${s}`)));
+    assert.equal(parts.reduce((sum, res) => sum + res.body.total, 0), 10);
+  });
+
+  test("seller melihat tanda dan saringan yang sama untuk layanannya", async (t) => {
+    const { call } = await setup(t, "seller", expirySeed());
+    const token = tokenFor({ id: SELLER_1, role: "seller" });
+    assert.deepEqual(sorted(ids(await mine(call, token, "&status=kedaluwarsa"))), sorted([X.ipaymuOld, X.qrisOld, X.rejectedLate]));
+    const res = await mine(call, token, "");
+    assert.equal(res.body.data.find((row) => row.id === X.ipaymuOld).expired, true);
+  });
+
+  test("masukan aneh pada status tidak dipakai sebagai operator", async (t) => {
+    const { call } = await setup(t, "admin", expirySeed());
+    const res = await all(call, tokenFor({ id: ADMIN, role: "admin" }), "&status[$nor]=x&status=kedaluwarsa%24");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.total, 10);
   });
 });

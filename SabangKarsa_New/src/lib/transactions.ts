@@ -15,6 +15,8 @@ export interface Transaction {
   from: string;
   to: string;
   status: "paid" | "pending" | "failed" | "cancelled";
+  // Still pending but past its payment deadline, so nobody is waiting for it any more.
+  expired: boolean;
   metode: "ipaymu" | "qris";
   createdAt: string;
   // Only QRIS orders carry this.

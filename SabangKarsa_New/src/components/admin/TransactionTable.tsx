@@ -12,7 +12,7 @@ import { formatDay, rupiah } from "@/lib/format";
 import "../../i18n/i18n";
 
 const KINDS = ["penginapan", "rental", "tourGuide"] as const;
-const STATUSES = ["menunggu", "pending", "paid", "failed", "cancelled"] as const;
+const STATUSES = ["menunggu", "pending", "kedaluwarsa", "paid", "failed", "cancelled"] as const;
 const METHODS = ["ipaymu", "qris"] as const;
 const pick = <T extends string>(options: readonly T[], value: string | null) => options.find((option) => option === value) ?? "";
 
@@ -41,6 +41,8 @@ export function TransactionTable({ scope }: { scope: TransactionScope }) {
       if (row.qris?.status === "menunggu") return { label: t("tx-status-waiting"), tone: "warning" };
       if (row.qris?.status === "ditolak") return { label: t("tx-status-rejected"), tone: "danger" };
     }
+    // Pending orders past their deadline are not waited for any more; the server decides which.
+    if (row.expired) return { label: t("tx-status-expired"), tone: "neutral" };
     const tone: Tone = row.status === "paid" ? "accent" : row.status === "pending" ? "warning" : "danger";
     return { label: paid[row.status] ?? row.status, tone };
   };
@@ -69,7 +71,7 @@ export function TransactionTable({ scope }: { scope: TransactionScope }) {
         toolbar={
           <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
             <FilterBar label={t("filter-kind-short")} value={filters.kind} onChange={(value) => setFilter("kind", value)} options={tabs(t("filter-kind-all"), KINDS, (value) => kinds[value as keyof typeof kinds])} />
-            <FilterBar label={t("tx-filter-status")} value={filters.status} onChange={(value) => setFilter("status", value)} options={tabs(t("tx-filter-status-all"), STATUSES, (value) => (value === "menunggu" ? t("tx-filter-status-waiting") : paid[value as keyof typeof paid]))} />
+            <FilterBar label={t("tx-filter-status")} value={filters.status} onChange={(value) => setFilter("status", value)} options={tabs(t("tx-filter-status-all"), STATUSES, (value) => (value === "menunggu" ? t("tx-filter-status-waiting") : value === "kedaluwarsa" ? t("tx-status-expired") : paid[value as keyof typeof paid]))} />
             <FilterBar label={t("tx-filter-method")} value={filters.metode} onChange={(value) => setFilter("metode", value)} options={tabs(t("tx-filter-method-all"), METHODS, (value) => t(`tx-method-${value}`))} />
           </div>
         }

@@ -90,3 +90,15 @@ test('the QRIS page watches the status route, and iPaymu returns to a page that 
   assert.match(read('src/components/PaymentSuccess.tsx'), /navigate\(to\)/);
   assert.match(read('src/pages/layanan/pemesanan/PesananPage.tsx'), /<PaymentResult \/>/);
 });
+
+test('a pending order past its deadline is shown as expired, filterable, and not waited for', () => {
+  const table = read('src/components/admin/TransactionTable.tsx');
+  assert.match(table, /STATUSES = \["menunggu", "pending", "kedaluwarsa"/);
+  assert.match(table, /if \(row\.expired\) return \{ label: t\("tx-status-expired"\)/);
+  // The expired check comes before the "pending is amber" fallback, or expired rows would still look like waiting ones.
+  assert.ok(table.indexOf('row.expired') < table.indexOf('row.status === "pending" ? "warning"'));
+  assert.match(read('src/components/admin/TransactionModal.tsx'), /row\.status === "pending" && !row\.expired/);
+  assert.match(read('src/lib/transactions.ts'), /expired: boolean/);
+  const texts = read('src/i18n/i18n.ts');
+  assert.equal(texts.split('"tx-status-expired":').length - 1, 2);
+});

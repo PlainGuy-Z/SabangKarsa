@@ -4,12 +4,14 @@ const Penginapan = require("../models/Penginapan");
 const Rental = require("../models/Rental");
 const TourGuide = require("../models/TourGuide");
 const { BOOKING_TYPES } = require("./payment-status");
-const { WAITING, slotTaken } = require("./qris-orders");
+const { WAITING, slotTaken, stateOf } = require("./qris-orders");
+const { holdSince, pendingHoldClauses } = require("./booking");
 const { pageResult } = require("./pagination");
 
 const TYPES = Object.values(BOOKING_TYPES);
 const STATUSES = ["paid", "pending", "failed", "cancelled"];
 const WAITING_FILTER = "menunggu"; // bukan status pesanan: bukti QRIS yang menunggu keputusan
+const EXPIRED_FILTER = "kedaluwarsa"; // bukan status pesanan: pending yang sudah lewat batas bayar
 const METHODS = ["ipaymu", "qris"];
 
 // Model layanan untuk tiap jenis pesanan; dimuat langsung supaya tidak bergantung pada urutan muat model.
@@ -33,6 +35,10 @@ function filterFor(type, { status, metode }, listingIds) {
   const filter = {};
   if (listingIds) filter[type.item] = { $in: listingIds };
   if (status === WAITING_FILTER) Object.assign(filter, WAITING);
+  // "pending" hanya yang masih ditunggu; yang sudah lewat batas bayar masuk "kedaluwarsa".
+  // Keduanya memakai aturan yang sama dengan penahan tanggal, jadi tidak ada pesanan yang jatuh di antaranya.
+  else if (status === "pending") filter.$or = pendingHoldClauses();
+  else if (status === EXPIRED_FILTER) Object.assign(filter, { status_pembayaran: "pending", $nor: pendingHoldClauses() });
   else if (STATUSES.includes(status)) filter.status_pembayaran = status;
   if (metode === "qris") filter.metode_bayar = "qris";
   if (metode === "ipaymu") filter.metode_bayar = { $ne: "qris" }; // pesanan lama tidak punya kolomnya
@@ -40,6 +46,14 @@ function filterFor(type, { status, metode }, listingIds) {
 }
 
 // Pembeli, layanan, dan (khusus admin) siapa yang memutuskan bukti QRIS.
+// Masih pending tetapi sudah lewat batas bayar: iPaymu setelah PAYMENT_EXPIRY_HOURS, QRIS setelah
+// 24 jam tanpa bukti atau setelah batas unggah ulang. Bukti yang sedang diperiksa tidak pernah kedaluwarsa.
+function isExpired(booking, qris) {
+  if (booking.status_pembayaran !== "pending") return false;
+  if (!booking.createdAt) return true;
+  return qris ? stateOf(booking) === "kedaluwarsa" : booking.createdAt < holdSince();
+}
+
 function detailsOf(type, ids, admin) {
   const query = type.Model.find({ _id: { $in: ids } })
     .select("+qris.nama_pengirim +qris.alasan_tolak" + (admin ? " +qris.diputuskan_oleh" : ""))
@@ -62,6 +76,7 @@ async function rowOf(type, booking, admin) {
     from: booking[type.from],
     to: booking[type.to],
     status: booking.status_pembayaran,
+    expired: isExpired(booking, qris),
     metode: qris ? "qris" : "ipaymu",
     createdAt: booking.createdAt,
   };

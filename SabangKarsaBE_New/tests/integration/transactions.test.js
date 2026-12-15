@@ -111,3 +111,22 @@ test("status pembayaran hanya untuk pembeli pemilik pesanan", { skip }, async (t
   assert.equal((await status(w.buyer, "buyer", w.waiting)).body.keadaan, "menunggu");
   assert.equal((await status(w.sellerA, "seller", w.paid)).status, 404);
 });
+
+test("pending dan kedaluwarsa saling melengkapi dengan MongoDB sungguhan", { skip }, async (t) => {
+  const w = await world(t);
+  const stale = await Booking.create({
+    user: w.buyer._id, penginapan: w.paid.penginapan, check_in_date: new Date("2027-07-01"), check_out_date: new Date("2027-07-02"),
+    jumlah_kamar: 1, total_harga: 100000,
+  });
+  await Booking.collection.updateOne({ _id: stale._id }, { $set: { createdAt: new Date(Date.now() - 5 * 3600 * 1000) } });
+  const admin = w.token(w.admin, "admin");
+  const list = (status) => w.call("GET", `/admin/transaksi?page=1&limit=50&status=${status}`, { token: admin });
+
+  const expired = await list("kedaluwarsa");
+  assert.deepEqual(ids(expired), [String(stale._id)]);
+  assert.equal(expired.body.data[0].expired, true);
+  const pending = await list("pending");
+  assert.deepEqual(ids(pending), [String(w.waiting._id), String(w.legacy.insertedId)].sort());
+  const parts = await Promise.all(["pending", "kedaluwarsa", "paid", "cancelled", "failed"].map(list));
+  assert.equal(parts.reduce((sum, res) => sum + res.body.total, 0), 5); // 4 pesanan awal + 1 yang kedaluwarsa
+});
