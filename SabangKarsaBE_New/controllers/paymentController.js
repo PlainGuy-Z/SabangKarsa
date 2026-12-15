@@ -1,6 +1,6 @@
 const ipaymu = require("../utils/ipaymu");
 const reconcile = require("../utils/reconcile");
-const { BOOKING_TYPES, sameSession, applyStatus } = require("../utils/payment-status");
+const { BOOKING_TYPES, sameSession, applyStatus, expiredAtIpaymu } = require("../utils/payment-status");
 const { typeOf, stateOf } = require("../utils/qris-orders");
 const { holdSince } = require("../utils/booking");
 
@@ -60,6 +60,7 @@ exports.handleNotify = async (req, res) => {
 // Status ringan untuk halaman bayar pembeli, dibaca berulang. Hanya pesanan milik sendiri.
 function ipaymuState(booking) {
   if (booking.status_pembayaran === "paid") return "lunas";
+  if (expiredAtIpaymu(booking)) return "kedaluwarsa";
   if (booking.status_pembayaran !== "pending") return "dibatalkan";
   return booking.createdAt >= holdSince() ? "menunggu_bayar" : "kedaluwarsa";
 }

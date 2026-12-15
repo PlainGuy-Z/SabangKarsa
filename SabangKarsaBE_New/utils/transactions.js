@@ -3,7 +3,7 @@
 const Penginapan = require("../models/Penginapan");
 const Rental = require("../models/Rental");
 const TourGuide = require("../models/TourGuide");
-const { BOOKING_TYPES } = require("./payment-status");
+const { BOOKING_TYPES, IPAYMU_EXPIRED, expiredAtIpaymu } = require("./payment-status");
 const { WAITING, slotTaken, stateOf } = require("./qris-orders");
 const { holdSince, pendingHoldClauses } = require("./booking");
 const { pageResult } = require("./pagination");
@@ -40,7 +40,13 @@ function filterFor(type, { status, metode }, listingIds) {
   else if (status === "pending") filter.$or = pendingHoldClauses();
   // Pesanan lama bisa tidak punya kolom status sama sekali; Mongoose membacanya sebagai "pending",
   // jadi di sini ikut dihitung supaya semua saringan menjumlah ke total.
-  else if (status === EXPIRED_FILTER) Object.assign(filter, { status_pembayaran: { $in: ["pending", null] }, $nor: pendingHoldClauses() });
+  // Ditambah pesanan yang dinyatakan kedaluwarsa oleh iPaymu sendiri; "failed" jadi tanpa mereka.
+  else if (status === EXPIRED_FILTER) {
+    filter.$or = [
+      { status_pembayaran: { $in: ["pending", null] }, $nor: pendingHoldClauses() },
+      { status_pembayaran: "failed", status_ipaymu: IPAYMU_EXPIRED },
+    ];
+  } else if (status === "failed") Object.assign(filter, { status_pembayaran: "failed", status_ipaymu: { $ne: IPAYMU_EXPIRED } });
   else if (STATUSES.includes(status)) filter.status_pembayaran = status;
   if (metode === "qris") filter.metode_bayar = "qris";
   if (metode === "ipaymu") filter.metode_bayar = { $ne: "qris" }; // pesanan lama tidak punya kolomnya
@@ -51,6 +57,7 @@ function filterFor(type, { status, metode }, listingIds) {
 // Masih pending tetapi sudah lewat batas bayar: iPaymu setelah PAYMENT_EXPIRY_HOURS, QRIS setelah
 // 24 jam tanpa bukti atau setelah batas unggah ulang. Bukti yang sedang diperiksa tidak pernah kedaluwarsa.
 function isExpired(booking, qris) {
+  if (expiredAtIpaymu(booking)) return true;
   if ((booking.status_pembayaran ?? "pending") !== "pending") return false;
   if (!booking.createdAt) return true;
   return qris ? stateOf(booking) === "kedaluwarsa" : booking.createdAt < holdSince();
