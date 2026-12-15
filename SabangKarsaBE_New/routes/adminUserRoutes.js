@@ -4,6 +4,7 @@ const {verifyToken} = require("../middleware/auth");
 const { updateRoleUserByAdmin, getAllUsersWithVerifikasi, reviewVerifikasi, openDocument, listVerifikasi, getSummary } = require("../controllers/userAdminController");
 const { verifyAdmin } = require("../middleware/auth");
 const { listFlaggedPayments, resolveFlaggedPayment } = require("../controllers/flaggedPaymentController");
+const { listAll: listTransactions } = require("../controllers/transactionController");
 const qris = require("../controllers/qrisAdminController");
 const uploadImage = require("../middleware/uploadImage");
 
@@ -84,6 +85,8 @@ router.get("/ip", verifyToken, verifyAdmin, (req, res) => {
 });
 
 // Pembayaran yang perlu diperiksa atau direfund secara manual.
+// Semua transaksi (hanya baca; keputusan QRIS lewat rute pembayaran)
+router.get("/transaksi", verifyToken, verifyAdmin, listTransactions);
 router.get("/pembayaran-bermasalah", verifyToken, verifyAdmin, listFlaggedPayments);
 router.put("/pembayaran-bermasalah/:jenis/:id/selesai", verifyToken, verifyAdmin, resolveFlaggedPayment);
 

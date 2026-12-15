@@ -28,6 +28,7 @@ require("./config/passport");
 const utilsRoutes = require('./routes/utilsRoutes');
 const { handleError } = require('./utils/errors');
 const adminUserRoutes = require('./routes/adminUserRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
 
 
 // middleware
@@ -113,6 +114,8 @@ app.use('/api', utilsRoutes);
 app.use("/api/token", tokenRoutes);
 app.use("/token", tokenRoutes);
 
+app.use('/api/transaksi', transactionRoutes);
+app.use('/transaksi', transactionRoutes);
 app.use('/api/admin', adminUserRoutes);
 app.use('/admin', adminUserRoutes);
 

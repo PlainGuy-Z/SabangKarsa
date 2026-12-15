@@ -22,7 +22,7 @@ function matches(doc, filter) {
     }
     return Object.entries(rule).every(([op, expected]) => {
       if (op === "$ne") return !(expected === null ? value === null : value !== null && same(value, expected));
-      if (op === "$in") return expected.includes(value);
+      if (op === "$in") return value !== null && expected.some((item) => same(value, item));
       if (value === null) return false;
       if (op === "$gte") return value >= expected;
       if (op === "$gt") return value > expected;
