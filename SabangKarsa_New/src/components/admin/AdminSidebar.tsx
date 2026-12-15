@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   UserCheck,
   Wallet,
+  Receipt,
   CreditCard,
   LogOut,
   ChevronLeft,
@@ -39,11 +40,18 @@ export function AdminSidebar({ isCollapsed, setIsCollapsed }: AdminSidebarProps)
       count: summary?.pendingVerifications,
     },
     {
+      id: 'transaksi',
+      label: t("tx-menu"),
+      icon: Receipt,
+      path: '/admin/dashboard?tab=transaksi',
+      count: summary?.pendingQris,
+    },
+    {
       id: 'pembayaran',
       label: t("ad-menu-payments"),
       icon: Wallet,
       path: '/admin/dashboard?tab=pembayaran',
-      count: (summary?.flaggedPayments ?? 0) + (summary?.pendingQris ?? 0),
+      count: summary?.flaggedPayments,
     },
     {
       id: 'metode',

@@ -1,6 +1,5 @@
 import { API_URL } from "./api";
 import { getJson, readResponse } from "./http";
-import type { Paged } from "./pagination";
 
 export type OrderKind = "penginapan" | "rental" | "tourGuide";
 
@@ -27,21 +26,6 @@ export interface QrisSettings {
   merchant: string | null;
   qr: string | null;
   diubah: string | null;
-}
-
-export interface QrisWaiting {
-  jenis: OrderKind;
-  id: string;
-  item: string;
-  pembeli: string;
-  email: string;
-  telepon: string;
-  total: number;
-  dari: string;
-  sampai: string;
-  nama_pengirim: string;
-  diunggah_at: string;
-  bentrok: boolean;
 }
 
 export type Decision = "setujui" | "tolak" | "batalkan";
@@ -79,18 +63,22 @@ export function sendQrisImage(file: Blob, save: boolean) {
   return send<QrisSettings>("admin/pembayaran/qris-gambar", "POST", form);
 }
 
-export const fetchWaiting = (page: number, limit: number, signal?: AbortSignal) =>
-  getJson<Paged<QrisWaiting>>(`admin/pembayaran/qris?page=${page}&limit=${limit}`, signal);
+// Admin and the seller who owns the listing decide through the same route.
+export interface QrisTarget {
+  jenis: OrderKind;
+  id: string;
+  diunggah_at: string;
+}
 
-export const proofUrl = (row: Pick<QrisWaiting, "jenis" | "id">) =>
-  `${API_URL}/admin/pembayaran/qris/${row.jenis}/${row.id}/bukti`;
+export const proofUrl = (target: Pick<QrisTarget, "jenis" | "id">) =>
+  `${API_URL}/transaksi/qris/${target.jenis}/${target.id}/bukti`;
 
-export const decide = (row: QrisWaiting, aksi: Decision, alasan?: string) =>
-  send<{ message: string }>(`admin/pembayaran/qris/${row.jenis}/${row.id}`, "PUT", {
+export const decide = (target: QrisTarget, aksi: Decision, alasan?: string) =>
+  send<{ message: string }>(`transaksi/qris/${target.jenis}/${target.id}`, "PUT", {
     aksi,
     alasan,
     // The server refuses the decision if the buyer has sent a different proof since this was loaded.
-    diunggah_at: row.diunggah_at,
+    diunggah_at: target.diunggah_at,
   });
 
 const SHRINK_ABOVE = 900 * 1024; // the VPS proxy refuses bodies over 1 MB by default
