@@ -80,6 +80,14 @@ test('closing bookings sends only that switch, with the cookie, to the admin set
   assert.deepEqual(JSON.parse(sent[0].body), { pemesanan_ditutup: true });
 });
 
+test('an order iPaymu itself expired reads as expired; a cancelled or refused one does not', () => {
+  const { expiredAtIpaymu } = load([]);
+  assert.equal(expiredAtIpaymu({ status_pembayaran: 'failed', status_ipaymu: -2 }), true);
+  assert.equal(expiredAtIpaymu({ status_pembayaran: 'failed', status_ipaymu: 2 }), false);
+  assert.equal(expiredAtIpaymu({ status_pembayaran: 'failed' }), false);
+  assert.equal(expiredAtIpaymu({ status_pembayaran: 'paid', status_ipaymu: -2 }), false);
+});
+
 test('small images are sent untouched', async () => {
   const file = { size: 1000 };
   assert.equal(await load([]).shrinkImage(file), file);

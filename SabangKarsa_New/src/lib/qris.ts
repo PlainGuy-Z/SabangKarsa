@@ -52,6 +52,11 @@ const send = async <T>(path: string, method: string, body: FormData | object): P
   return readResponse<T>(response);
 };
 
+// iPaymu itself said the payment time ran out (code -2). Stored as "failed", but it is an expiry,
+// not a refused or cancelled payment, so it reads as expired.
+export const expiredAtIpaymu = (order: { status_pembayaran?: string; status_ipaymu?: number }): boolean =>
+  order.status_pembayaran === "failed" && order.status_ipaymu === -2;
+
 export const fetchMethod = (signal?: AbortSignal) =>
   getJson<{ metode: "ipaymu" | "qris"; pemesanan_ditutup: boolean }>("payments/metode", signal);
 
