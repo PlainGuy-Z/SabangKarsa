@@ -7,7 +7,7 @@ const bookingOpen = require("../middleware/bookingOpen");
 
 const router = express.Router();
 
-router.post("/", verifyToken, bookingOpen, bookingLimiter, requireVerifiedEmail, createBooking);
+router.post("/", verifyToken, bookingLimiter, bookingOpen, requireVerifiedEmail, createBooking);
 router.get("/me", verifyToken, getMyBookings);
 router.get("/", verifyToken, verifyAdmin, getAllBookings); // bisa dibatasi hanya admin
 

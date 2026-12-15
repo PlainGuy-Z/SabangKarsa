@@ -5,7 +5,7 @@ const { tokenFor, serve, fakeIpaymu, paymentPage, fakeLocks, fakeSettings, fakeP
 
 const ITEM_ID = "65f0000000000000000000aa";
 const CLOSED = { pemesanan_ditutup: true };
-const MESSAGE = "Pemesanan sedang ditutup sementara.";
+const MESSAGE = "Pemesanan belum dibuka sementara.";
 
 const KINDS = [
   {
@@ -103,6 +103,36 @@ describe("pemesanan ditutup", () => {
     fakeDatabase(t, KINDS[0], CLOSED);
 
     assert.equal((await order(t, KINDS[0], null)).status, 401);
+  });
+});
+
+describe("satu kali baca pengaturan", () => {
+  const PengaturanPembayaran = require("../models/PengaturanPembayaran");
+
+  // Saklar dan metode diputuskan dari bacaan yang sama, jadi tidak ada celah di antara keduanya.
+  for (const kind of KINDS.slice(0, 3)) {
+    test(`${kind.name}: pengaturan dibaca sekali dan metodenya ikut bacaan itu`, async (t) => {
+      const create = fakeDatabase(t, kind, null);
+      const read = t.mock.method(PengaturanPembayaran, "findById", async () => ({ qris_aktif: true, qris_payload: "isi-qris" }));
+
+      const res = await order(t, kind);
+
+      assert.equal(res.status, 201);
+      assert.equal(read.mock.callCount(), 1);
+      assert.equal(create.mock.calls[0].arguments[0].metode_bayar, "qris");
+    });
+  }
+});
+
+describe("urutan pemeriksaan", () => {
+  test("pembatas per akun jalan dulu, jadi spam tidak membaca database", async (t) => {
+    fakeDatabase(t, KINDS[1], null);
+    const read = t.mock.method(require("../models/PengaturanPembayaran"), "findById", async () => CLOSED);
+    const token = nextToken();
+
+    for (let i = 0; i < 20; i += 1) assert.equal((await order(t, KINDS[1], token)).status, 503, String(i));
+    assert.equal((await order(t, KINDS[1], token)).status, 429);
+    assert.equal(read.mock.callCount(), 20);
   });
 });
 

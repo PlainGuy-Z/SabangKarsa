@@ -4,7 +4,7 @@ const ipaymu = require("../utils/ipaymu");
 const { isObjectId, parseDateRange, activeBookingFilter } = require("../utils/booking");
 const { startPayment, overQrisLimit, QRIS_OVER_LIMIT, PAYMENT_UNAVAILABLE, PAYMENT_FAILED } = require("../utils/payment");
 const { reserve, ReserveError } = require("../utils/reserve");
-const { activeMethod } = require("../utils/payment-method");
+const { methodOf } = require("../utils/payment-method");
 const { sendError } = require("../utils/errors");
 const { parsePaging, orderFilter, paginate } = require("../utils/pagination");
 
@@ -18,7 +18,7 @@ exports.createBooking = async (req, res) => {
     if (typeof lokasiJemput !== "string" || !lokasiJemput.trim() || lokasiJemput.length > 200) {
       return res.status(400).json({ error: "Lokasi jemput harus diisi" });
     }
-    const metode = await activeMethod();
+    const metode = methodOf(req.paymentSettings); // dibaca sekali oleh middleware bookingOpen
     if (metode === "ipaymu" && !ipaymu.isConfigured()) {
       return res.status(503).json({ error: PAYMENT_UNAVAILABLE });
     }

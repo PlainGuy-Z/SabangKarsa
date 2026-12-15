@@ -70,7 +70,7 @@ const router = express.Router();
  *       400:
  *         description: Error input
  */
-router.post("/", verifyToken, bookingOpen, bookingLimiter, requireVerifiedEmail, createBooking);
+router.post("/", verifyToken, bookingLimiter, bookingOpen, requireVerifiedEmail, createBooking);
 
 /**
  * @swagger

@@ -56,7 +56,7 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/BookingRental'
  */
-router.post("/", verifyToken, bookingOpen, bookingLimiter, requireVerifiedEmail, createBooking);
+router.post("/", verifyToken, bookingLimiter, bookingOpen, requireVerifiedEmail, createBooking);
 
 /**
  * @swagger
